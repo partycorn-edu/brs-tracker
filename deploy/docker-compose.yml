@@ -1,3 +1,5 @@
+# name фиксирует имя проекта: папка, из которой запущено, не влияет на имя тома с базой
+name: brs
 services:
   brs:
     image: ${BRS_IMAGE}
@@ -7,9 +9,9 @@ services:
     environment:
       REG_CODE: ${REG_CODE:-}
       COOKIE_SECURE: ${COOKIE_SECURE:-true}
-      VAPID_SUBJECT: ${VAPID_SUBJECT:-mailto:admin@example.com}
+      VAPID_SUBJECT: ${VAPID_SUBJECT:-mailto:you@example.com}
       ADMIN_LOGIN: ${ADMIN_LOGIN:-admin}
     volumes:
-      - brs-data:/data # база и ключи push живут здесь и переживают обновления
+      - brs-data:/data # база, ключи push и метка обновления живут здесь
 volumes:
   brs-data:

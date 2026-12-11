@@ -1,6 +1,6 @@
 <script setup lang="ts">
 // Только для администратора: выдать временный пароль тому, кто забыл свой
-import { Copy, DatabaseBackup, UserRoundX, UsersRound } from 'lucide-vue-next'
+import { Copy, DatabaseBackup, RefreshCw, UserRoundX, UsersRound } from 'lucide-vue-next'
 import { computed, onMounted, ref, watch } from 'vue'
 import { api } from '@/api'
 import BottomSheet from '@/components/ui/BottomSheet.vue'
@@ -21,6 +21,11 @@ const q = ref('')
 const openId = ref<number | null>(null)
 const diag = ref<{ uptime_min: number; db_check: string; migration: string; disk_free_mb: number; last_push: string | null; counts: Record<string, number>; log: string[] } | null>(null)
 const shown = computed(() => users.value.filter((u) => u.login.includes(q.value.trim().toLowerCase())))
+async function updateSite() {
+  if (!confirm('Обновить сайт до последней версии?')) return
+  await api('POST', '/api/admin/update')
+  ui.toast('Обновление запущено, через минуту сайт станет новым')
+}
 const loadDiag = async () => { diag.value = await api('GET', '/api/admin/diag') }
 watch(tab, (t) => { if (t === 'server') loadDiag() })
 const load = async () => { users.value = await api('GET', '/api/admin/users') }
@@ -93,6 +98,9 @@ const copy = () => navigator.clipboard?.writeText(issued.value!.password).then((
       <button class="row tap act" @click="cleanup(false)"><span class="ico"><UserRoundX :size="18" /></span><span class="txt"><span class="lb">Удалить пустые</span><small>без дисциплин и задач, не заходили сутки</small></span></button>
       <NumberField v-model="days" label="Неактивны дольше" suffix="дн." />
       <button class="row tap act" @click="cleanup(true)"><span class="ico"><UsersRound :size="18" /></span><span class="txt"><span class="lb">Удалить неактивные</span><small>не заходили дольше указанного срока</small></span></button>
+    </FormGroup>
+    <FormGroup title="Сайт" hint="Обновит приложение до последней версии. Занимает около минуты, сайт в это время может быть недоступен.">
+      <button class="row tap act" @click="updateSite"><span class="ico safe"><RefreshCw :size="18" /></span><span class="txt"><span class="lb">Обновить сайт</span></span></button>
     </FormGroup>
     <FormGroup title="Резервная копия">
       <a class="row tap act" href="/api/admin/backup" download><span class="ico safe"><DatabaseBackup :size="18" /></span><span class="txt"><span class="lb">Скачать бэкап базы</span></span></a>

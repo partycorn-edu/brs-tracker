@@ -1,0 +1,28 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta http-equiv="refresh" content="15">
+<title>Технические работы</title>
+<style>
+:root { --bg: #0f1012; --fg: #f2f3f5; --muted: #8e9199; --primary: #4f8cff; color-scheme: dark; }
+@media (prefers-color-scheme: light) { :root { --bg: #f4f5f7; --fg: #15171b; --muted: #5d6470; --primary: #1d63d8; color-scheme: light; } }
+html, body { height: 100%; margin: 0; }
+body { display: grid; place-items: center; background: var(--bg); color: var(--fg); font-family: system-ui, -apple-system, "Segoe UI", sans-serif; padding: 1.5rem; box-sizing: border-box; }
+main { text-align: center; max-width: 24rem; }
+.ring { width: 4.5rem; height: 4.5rem; margin: 0 auto 1.4rem; border-radius: 50%; border: 4px solid var(--primary); border-top-color: transparent; animation: spin 1s linear infinite; }
+h1 { font-size: 1.4rem; margin: 0 0 .6rem; }
+p { color: var(--muted); margin: 0; line-height: 1.5; }
+@keyframes spin { to { transform: rotate(360deg); } }
+@media (prefers-reduced-motion: reduce) { .ring { animation: none; } }
+</style>
+</head>
+<body>
+<main>
+  <div class="ring" aria-hidden="true"></div>
+  <h1>Ведутся технические работы</h1>
+  <p>Обновляем приложение. Обычно это занимает около минуты. Страница обновится сама.</p>
+</main>
+</body>
+</html>

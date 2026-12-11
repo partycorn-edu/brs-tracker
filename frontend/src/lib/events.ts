@@ -34,6 +34,7 @@ export interface Badge { big: string; small: string; tone: '' | 'info' | 'warn' 
 export const subjectColor = (subjects: Subject[], id: number | null) => {
   const i = [...subjects].sort((a, b) => a.id - b.id).findIndex((s) => s.id === id)
   const own = subjects.find((s) => s.id === id)?.color
+  if (own === 'none') return '#6b7280'
   if (own) return own
   return i < 0 ? '#6b7280' : SUBJECT_COLORS[i % SUBJECT_COLORS.length]
 }

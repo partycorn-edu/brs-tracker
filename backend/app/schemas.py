@@ -64,7 +64,7 @@ class SubjectIn(BaseModel):
     exam: Points | None = None
     exam_bonus: Points = 0
     need_all: bool = False
-    color: str = Field("", pattern=r"^(#[0-9a-fA-F]{6})?$")
+    color: str = Field("", pattern=r"^(#[0-9a-fA-F]{6}|none)?$")  # none: всегда без цвета
     muted: bool = False
 
 

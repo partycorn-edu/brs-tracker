@@ -83,5 +83,5 @@ window.addEventListener('keydown', (e) => { if (e.key === 'Escape') ui.close() }
       <component :is="sheets[s.name]" v-for="s in ui.stack" :key="s.id" v-bind="s.props" />
     </template>
   </template>
-  <div v-if="ui.toastMsg" class="toast">{{ ui.toastMsg }}</div>
+  <div v-if="ui.toastMsg" class="toast"><span>{{ ui.toastMsg }}</span><button v-if="ui.toastAct" class="tact" @click="ui.runToast()">{{ ui.toastAct.label }}</button></div>
 </template>

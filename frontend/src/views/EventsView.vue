@@ -32,7 +32,8 @@ const days = computed(() =>
     return { d, n: dt.getDate(), wd: dt.toLocaleDateString('ru', { weekday: 'short' }), weekend: [0, 6].includes(dt.getDay()), colors, today: d === today(), past: d < today() }
   }),
 )
-function go(n: number) { week.value += n; day.value = null }
+const dir = ref('next') // направление анимации смены недели
+function go(n: number) { dir.value = n > 0 ? 'next' : 'prev'; week.value += n; day.value = null }
 let x0 = 0
 const swipeStart = (e: TouchEvent) => { x0 = e.touches[0].clientX }
 const swipeEnd = (e: TouchEvent) => { const dx = e.changedTouches[0].clientX - x0; if (Math.abs(dx) > 50) go(dx < 0 ? 1 : -1) }
@@ -76,11 +77,15 @@ function open(e: EvItem) {
       <button class="wl" :disabled="week === 0" @click="go(-week)">{{ week === 0 ? 'Эта неделя' : 'К сегодняшней' }}<small>{{ weekLabel }}</small></button>
       <button class="icon-btn" aria-label="Следующая неделя" @click="go(1)"><ChevronRight :size="18" /></button>
     </div>
-    <div class="strip" @touchstart.passive="swipeStart" @touchend.passive="swipeEnd">
-      <button v-for="x in days" :key="x.d" class="day" :class="{ on: day === x.d, today: x.today, we: x.weekend, past: x.past }" @click="pickDay(x.d)">
-        <small>{{ x.wd }}</small><b>{{ x.n }}</b>
-        <span class="dots"><i v-for="c in x.colors" :key="c" :style="{ background: c }" /></span>
-      </button>
+    <div class="clip">
+      <Transition :name="'wk-' + dir">
+        <div :key="week" class="strip" @touchstart.passive="swipeStart" @touchend.passive="swipeEnd">
+          <button v-for="x in days" :key="x.d" class="day" :class="{ on: day === x.d, today: x.today, we: x.weekend, past: x.past }" @click="pickDay(x.d)">
+            <small>{{ x.wd }}</small><b>{{ x.n }}</b>
+            <span class="dots"><i v-for="c in x.colors" :key="c" :style="{ background: c }" /></span>
+          </button>
+        </div>
+      </Transition>
     </div>
     <div class="kinds">
       <button v-for="k in KINDS" :key="k.v" :class="{ on: prefs.kind === k.v }" @click="prefs.kind = k.v">{{ k.l }}</button>
@@ -127,6 +132,11 @@ function open(e: EvItem) {
 </template>
 
 <style scoped>
+.clip { overflow: hidden; }
+.wk-next-enter-active, .wk-next-leave-active, .wk-prev-enter-active, .wk-prev-leave-active { transition: transform .28s cubic-bezier(.2, .8, .2, 1), opacity .28s; position: relative; }
+.wk-next-enter-from, .wk-prev-leave-to { transform: translateX(40%); opacity: 0; }
+.wk-next-leave-to, .wk-prev-enter-from { transform: translateX(-40%); opacity: 0; }
+@media (prefers-reduced-motion: reduce) { .wk-next-enter-active, .wk-next-leave-active, .wk-prev-enter-active, .wk-prev-leave-active { transition: none; } }
 .wk { display: flex; align-items: center; justify-content: space-between; gap: .5rem; margin-bottom: .5rem; }
 .wk .icon-btn { width: 2.2rem; height: 2.2rem; }
 .wl { flex: 1; display: flex; flex-direction: column; align-items: center; line-height: 1.2; font-weight: 600; font-size: .9rem; }

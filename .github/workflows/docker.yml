@@ -16,6 +16,8 @@ jobs:
       - uses: actions/checkout@v4
       - name: Вход в GHCR
         run: echo "${{ secrets.GITHUB_TOKEN }}" | docker login ghcr.io -u "${{ github.actor }}" --password-stdin
+      # обычный docker build без buildx: ему не нужно скачивать служебные образы с Docker Hub,
+      # а каждый шаг повторяется при сбое сети
       - name: Сборка и отправка
         run: |
           IMAGE="ghcr.io/${GITHUB_REPOSITORY,,}"

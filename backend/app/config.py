@@ -16,6 +16,7 @@ class Settings(BaseSettings):
     vapid_subject: str = "mailto:admin@example.com"  # твоя почта, нужна службам push (для iPhone лучше настоящая)
     admin_login: str = "admin"  # этот логин видит список пользователей и может выдать временный пароль
     scheduler: bool = True  # фоновая отправка уведомлений
+    update_flag: Path = Path("/data/update.request")  # метку ставит кнопка «Обновить сайт», её читает скрипт на сервере
 
 
 settings = Settings()
