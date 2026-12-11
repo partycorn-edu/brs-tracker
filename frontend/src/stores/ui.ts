@@ -3,7 +3,7 @@ import { ref } from 'vue'
 
 export type Tab = 'subjects' | 'tasks' | 'events'
 export type SheetName = 'subject' | 'subjectForm' | 'kmForm' | 'taskForm' | 'picker' | 'settings' | 'eventsSettings' | 'notify' | 'whatsNew' | 'password' | 'users' | 'wrapped' | 'awards'
-export interface Sheet { id: number; name: SheetName; props: Record<string, any> }
+export interface Sheet { id: number; name: SheetName; props: Record<string, any>; leaving?: boolean }
 
 /** Состояние интерфейса: вкладка, стопка шторок, уведомление. */
 export const useUi = defineStore('ui', () => {
@@ -27,15 +27,22 @@ export const useUi = defineStore('ui', () => {
     stack.value.push({ id: ++seq, name, props })
     history.replaceState({ sheet: seq }, '')
   }
+  /** Верхняя шторка уезжает вниз и только потом исчезает. */
+  function drop() {
+    const s = [...stack.value].reverse().find((x) => !x.leaving)
+    if (!s) return false
+    s.leaving = true
+    window.setTimeout(() => { stack.value = stack.value.filter((x) => x.id !== s.id) }, 240)
+    return true
+  }
   function close() {
-    if (!stack.value.length) return
-    stack.value.pop()
+    if (!drop()) return
     skip++
     history.back()
   }
   window.addEventListener('popstate', () => {
     if (skip > 0) { skip--; return }
-    stack.value.pop()
+    drop()
   })
 
   function toast(msg: string) {

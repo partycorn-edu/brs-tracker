@@ -1,0 +1,15 @@
+services:
+  brs:
+    image: ${BRS_IMAGE}
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:8000:8000" # наружу отдаёт nginx или Caddy с https
+    environment:
+      REG_CODE: ${REG_CODE:-}
+      COOKIE_SECURE: ${COOKIE_SECURE:-true}
+      VAPID_SUBJECT: ${VAPID_SUBJECT:-mailto:admin@example.com}
+      ADMIN_LOGIN: ${ADMIN_LOGIN:-admin}
+    volumes:
+      - brs-data:/data # база и ключи push живут здесь и переживают обновления
+volumes:
+  brs-data:

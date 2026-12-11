@@ -74,11 +74,23 @@ def me(user: User = Depends(current_user)):
 
 
 @router.post("/password")
-def change_password(b: PasswordIn, db: Session = Depends(get_db), user: User = Depends(current_user)):
+def change_password(b: PasswordIn, req: Request, db: Session = Depends(get_db), user: User = Depends(current_user)):
     if not secrets.compare_digest(user.pw_hash, hash_password(b.old, user.salt)):
         raise HTTPException(400, "Старый пароль неверный")
     user.salt = new_salt()
     user.pw_hash = hash_password(b.new, user.salt)
+    _drop_others(db, user, req)  # раз пароль сменён, старые входы на других устройствах закрываем
+    db.commit()
+    return {"ok": True}
+
+
+def _drop_others(db: Session, user: User, req: Request) -> None:
+    db.execute(delete(AuthSession).where(AuthSession.user_id == user.id, AuthSession.token != req.cookies.get("s")))
+
+
+@router.post("/logout-others")
+def logout_others(req: Request, db: Session = Depends(get_db), user: User = Depends(current_user)):
+    _drop_others(db, user, req)
     db.commit()
     return {"ok": True}
 

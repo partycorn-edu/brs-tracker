@@ -44,6 +44,7 @@ class Subject(Base):
     exam_bonus: Mapped[float] = mapped_column(default=0)  # дополнительно
     need_all: Mapped[bool] = mapped_column(default=False, server_default="0")
     color: Mapped[str] = mapped_column(String(7), default="", server_default="")
+    muted: Mapped[bool] = mapped_column(default=False, server_default="0")  # не слать про неё уведомления
 
 
 class Km(Base):
@@ -65,6 +66,7 @@ class Km(Base):
     wait_since: Mapped[date | None] = mapped_column(default=None)  # с какого дня ждёт оценку
     prep: Mapped[str] = mapped_column(String(8), default="auto", server_default="normal")  # auto, normal, big, class
     lead: Mapped[int | None] = mapped_column(default=None)  # для big: за сколько дней начать
+    retake: Mapped[bool] = mapped_column(default=False, server_default="0")  # можно переписать
 
 
 class Task(Base):

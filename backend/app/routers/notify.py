@@ -1,4 +1,5 @@
 from datetime import datetime, timedelta, timezone
+from zoneinfo import ZoneInfo
 
 from fastapi import APIRouter, Depends, HTTPException
 from sqlalchemy import delete, func, select
@@ -6,8 +7,8 @@ from sqlalchemy.orm import Session
 
 from .. import push
 from ..db import get_db
-from ..models import NotifPrefs, PushSub, User
-from ..schemas import EndpointIn, MuteIn, PrefsIn, PrefsOut, PushSubIn
+from ..models import Km, NotifLog, NotifPrefs, PushSub, Task, User
+from ..schemas import ActIn, EndpointIn, MuteIn, PrefsIn, PrefsOut, PushSubIn
 from ..security import current_user
 
 router = APIRouter(prefix="/api", tags=["notify"])
@@ -76,3 +77,33 @@ def mute(b: MuteIn, db: Session = Depends(get_db), user: User = Depends(current_
     db.add(p)
     db.commit()
     return {"mute_until": p.mute_until}
+
+
+@router.post("/act")
+def act(b: ActIn, db: Session = Depends(get_db), user: User = Depends(current_user)):
+    """Кнопки в уведомлении: «Сдал» и «Напомнить завтра»."""
+    obj = db.get(Km if b.kind == "km" else Task, b.id)
+    if not obj or obj.user_id != user.id:
+        raise HTTPException(404, "Не найдено")
+    if b.action == "done":
+        if b.kind == "km":
+            obj.status = "done"
+            for t in db.scalars(select(Task).where(Task.km_id == obj.id)):
+                t.done = True
+        else:
+            obj.done = True
+            km = db.get(Km, obj.km_id) if obj.km_id else None
+            if km and km.status == "open":
+                km.status = "done"
+    elif b.src == "remind" and b.kind == "task" and obj.remind_at:
+        obj.remind_at = (datetime.fromisoformat(obj.remind_at) + timedelta(days=1)).isoformat(timespec="minutes")
+    else:
+        p = db.get(NotifPrefs, user.id)
+        try:
+            tz = ZoneInfo(p.tz) if p else ZoneInfo("UTC")
+        except Exception:
+            tz = ZoneInfo("UTC")
+        tomorrow = datetime.now(tz).date() + timedelta(days=1)
+        db.add(NotifLog(user_id=user.id, key=f"ask:{b.kind}:{b.id}:again:{tomorrow}"))
+    db.commit()
+    return {"ok": True}

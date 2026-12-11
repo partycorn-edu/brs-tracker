@@ -15,14 +15,25 @@ class Item:
     due: date
     prep: str  # уже определённое: normal, big, class
     lead: int | None
+    kind: str = ""  # km или task, чтобы кнопки в уведомлении знали, к чему относятся
+    ref: int = 0
 
 
 def _ok(k) -> bool:
     return k.status != "wait" and k.got is not None and k.got >= k.min_points
 
 
-def _failed(k) -> bool:
+def _bad(k) -> bool:
     return k.status == "missed" or (k.status != "wait" and k.got is not None and not _ok(k))
+
+
+def _retake(k) -> bool:
+    """Завалено, но можно переписать: пока не считается потерянным."""
+    return bool(getattr(k, "retake", False)) and _bad(k)
+
+
+def _failed(k) -> bool:
+    return _bad(k) and not _retake(k)
 
 
 def secured_ids(subjects, kms) -> set[int]:
@@ -31,12 +42,12 @@ def secured_ids(subjects, kms) -> set[int]:
     for s in subjects:
         ks = [k for k in kms if k.subject_id == s.id]
         w = [k for k in ks if k.counts]
-        passed = sum(1 for k in w if k.status == "done" and not _failed(k))
+        passed = sum(1 for k in w if k.status == "done" and not _bad(k))
         need = math.ceil(len(w) * WORK - 1e-9)
         total = s.att + s.ach + (s.exam or 0) + s.exam_bonus + sum(k.got or 0 for k in ks if _ok(k))
         thr = THR["4" if s.goal == "45" else "3" if s.goal == "z" else s.goal]
-        pending = any(k.status == "wait" or k.status == "open" and k.got is None for k in ks)
-        if passed >= need and round(total, 2) >= thr and not (s.need_all and pending):
+        pending = any(k.status == "wait" or k.status == "open" and k.got is None or _retake(k) for k in ks)
+        if passed >= need and round(total, 2) >= thr and not (getattr(s, "need_all", False) and pending):
             out.add(s.id)
     return out
 
@@ -45,6 +56,7 @@ def collect(subjects, kms, tasks, skip_secured: bool = True) -> list[Item]:
     """Открытые КМ и задачи со сроком. Если у КМ есть своя задача, берём задачу."""
     names = {s.id: s.name for s in subjects}
     quiet = secured_ids(subjects, kms) if skip_secured else set()
+    quiet |= {s.id for s in subjects if getattr(s, "muted", False)}  # заглушённые дисциплины молчат всегда
     open_tasks = [t for t in tasks if not t.done and t.deadline]
     linked = {t.km_id for t in tasks if t.km_id and not t.done}
     label = lambda sid, title: f"{title} ({names[sid][:18]})" if sid in names else title
@@ -52,12 +64,12 @@ def collect(subjects, kms, tasks, skip_secured: bool = True) -> list[Item]:
     out = []
     for k in kms:
         due = k.deadline or k.window_end
-        if k.status == "open" and k.got is None and due and k.id not in linked and k.subject_id not in quiet:
-            out.append(Item(label(k.subject_id, k.title), due, guess(k.prep, k.title, k.max_points), k.lead))
+        if (k.status == "open" and k.got is None or _retake(k)) and due and k.id not in linked and k.subject_id not in quiet:
+            out.append(Item(label(k.subject_id, k.title), due, guess(k.prep, k.title, k.max_points), k.lead, "km", k.id))
     for t in open_tasks:
         if t.subject_id not in quiet:
             km = km_by_id.get(t.km_id)  # у задачи от КМ баллы берём у КМ
-            out.append(Item(label(t.subject_id, t.title), t.deadline, guess(t.prep, km.title if km else t.title, km.max_points if km else None), t.lead))
+            out.append(Item(label(t.subject_id, t.title), t.deadline, guess(t.prep, km.title if km else t.title, km.max_points if km else None), t.lead, "task", t.id))
     return out
 
 
@@ -114,3 +126,9 @@ def build_evening(items: list[Item], today: date) -> tuple[str, str] | None:
     lines = [(t, v) for t, v in (("Завтра", tomorrow), ("Большое скоро", soon)) if v]
     title = f"Завтра сдать: {len(tomorrow)}" if tomorrow else "Большая работа на носу"
     return title, "\n".join(f"{t}: {_join(v)}" for t, v in lines)
+
+
+def build_ask(it: Item, n: int) -> tuple[str, str]:
+    """Через n дней после срока: сдал или нет."""
+    when = "вчера" if n == 1 else f"{n} {days_word(n)} назад"
+    return "Ну что, сдал?", f"{it.label}: срок был {when}."

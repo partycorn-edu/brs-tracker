@@ -33,7 +33,7 @@ export async function flush(onReject: (m: string) => void): Promise<boolean> {
       const body = op.body && { ...op.body }
       if (body) for (const k of ['subject_id', 'km_id']) if (body[k]) body[k] = real(body[k])
       if (body?.ids) body.ids = body.ids.map(real)
-      const r = await fetch(op.url.replace(/-\d+$/, (m) => real(m)), {
+      const r = await fetch(op.url.replace(/-\d+$/, (m) => String(real(m))), {
         method: op.method, headers: { 'Content-Type': 'application/json' }, body: body && JSON.stringify(body),
       })
       if (r.status === 401 || r.status >= 500) break // повторим позже

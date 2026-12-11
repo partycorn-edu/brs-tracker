@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { api } from '@/api'
 import { Bell, Check, ChevronRight, Download, KeyRound, LogOut, Sparkles, TriangleAlert, Users } from 'lucide-vue-next'
 import { computed } from 'vue'
 import BottomSheet from '@/components/ui/BottomSheet.vue'
@@ -24,6 +25,11 @@ const installHint = computed(() => {
   if (pwa.event) return ''
   return isIos ? 'В Safari нажми «Поделиться», затем «На экран Домой».' : 'Открой меню браузера и выбери «Установить приложение» или «Добавить на главный экран».'
 })
+async function logoutOthers() {
+  if (!confirm('Закрыть вход на всех остальных устройствах? Здесь останешься в аккаунте.')) return
+  await api('POST', '/api/auth/logout-others')
+  ui.toast('Другие устройства вышли')
+}
 async function logout() { ui.close(); await auth.logout() }
 async function reset() {
   if (!confirm('Удалить все дисциплины, КМ и задачи? Это нельзя отменить.')) return
@@ -52,6 +58,7 @@ async function reset() {
       <button class="row tap" style="width: 100%" @click="ui.open('whatsNew')"><Sparkles :size="18" class="muted" /><span class="lb">Что нового</span><ChevronRight :size="18" class="muted" style="margin-left: auto" /></button>
       <button class="row tap" style="width: 100%" @click="ui.open('password')"><KeyRound :size="18" class="muted" /><span class="lb">Сменить пароль</span><ChevronRight :size="18" class="muted" style="margin-left: auto" /></button>
       <button v-if="auth.user?.admin" class="row tap" style="width: 100%" @click="ui.open('users')"><Users :size="18" class="muted" /><span class="lb">Админка</span><ChevronRight :size="18" class="muted" style="margin-left: auto" /></button>
+      <button class="row tap" style="width: 100%" @click="logoutOthers"><LogOut :size="18" class="muted" /><span class="lb">Выйти на других устройствах</span></button>
       <button class="row tap" style="width: 100%" @click="logout"><LogOut :size="18" class="muted" /><span class="lb">Выйти</span></button>
     </FormGroup>
     <details class="danger-zone">

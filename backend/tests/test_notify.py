@@ -69,13 +69,13 @@ def test_collect_skips_secured_and_dedupes_km_task():
 
 def test_push_api_and_scheduler():
     sent = []
-    fake = lambda db, subs, title, body, tag="x", url="/": sent.append((title, body, tag)) or len(subs)
+    fake = lambda db, subs, title, body, tag="x", url="/", **_: sent.append((title, body, tag)) or len(subs)
     with TestClient(app) as c:
         assert c.get("/api/push/key").status_code == 401
         c.post("/api/auth/register", json={"login": "pushuser", "password": "1234"})
         key = c.get("/api/push/key").json()["key"]
         assert len(key) == 87 and key == c.get("/api/push/key").json()["key"]  # 65 байт в base64url
-        assert c.get("/api/notify/prefs").json() == {"enabled": False, "digest_time": "09:00", "tz": "UTC", "weekends": True, "skip_secured": True, "big_lead": 5, "evening": True, "evening_time": "20:00", "devices": 0}
+        assert c.get("/api/notify/prefs").json() == {"enabled": False, "digest_time": "09:00", "tz": "UTC", "weekends": True, "skip_secured": True, "big_lead": 5, "evening": True, "evening_time": "20:00", "wait_days": 14, "overload": True, "devices": 0, "mute_until": None}
         assert c.post("/api/push/test").status_code == 400
         sub = {"endpoint": "https://push.example/abc", "keys": {"p256dh": "k" * 20, "auth": "a" * 10}}
         assert c.post("/api/push/subscribe", json=sub).json() == {"devices": 1}
@@ -124,3 +124,13 @@ def test_migration_keeps_data():
         assert cn.execute(text("select km_id, prep, remind_at from tasks")).one() == (1, "auto", None)  # normal стал auto
         assert cn.execute(text("select prep, lead from kms")).one() == ("auto", None)
         assert cn.execute(text("select seen_version from users")).one() == ("",)
+
+
+def test_retake_and_mute():
+    from types import SimpleNamespace as NS
+    s = NS(id=1, name="А", att=20, ach=0, exam=None, exam_bonus=0, goal="3", need_all=False, muted=False)
+    k = lambda **kw: NS(id=kw.pop("id"), subject_id=1, counts=True, min_points=5, max_points=20, title="КМ", deadline=None, window_end=None, prep="auto", lead=None, **kw)
+    ks = [k(id=1, status="missed", got=None, retake=True), k(id=2, status="done", got=30, retake=False)]
+    assert secured_ids([s], ks) == set()  # заваленное, но переписываемое, не даёт закрыть дисциплину
+    s.muted = True
+    assert collect([s], [k(id=3, status="open", got=None, retake=False)], [], False) == []

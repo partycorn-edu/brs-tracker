@@ -9,11 +9,12 @@ from sqlalchemy import delete, select
 from . import push
 from .db import SessionLocal
 from .models import Km, NotifLog, NotifPrefs, PushSub, Subject, Task
-from .reminders import build_digest, build_evening, collect
+from .reminders import build_ask, build_digest, build_evening, collect
 
 log = logging.getLogger("brs.scheduler")
 DIGEST_WINDOW = timedelta(hours=3)  # если сервер проспал время сводки, ещё можно догнать
 REMIND_WINDOW = timedelta(hours=12)
+ASK_ACTIONS = [{"action": "done", "title": "Сдал"}, {"action": "snooze", "title": "Напомнить завтра"}]
 
 
 def tick(now_utc: datetime | None = None, send=push.send) -> int:
@@ -51,6 +52,13 @@ def tick(now_utc: datetime | None = None, send=push.send) -> int:
                 if prefs.overload and week >= 4 and not seen(wkey):
                     mark(wkey)
                     sent += send(db, subs, "Впереди завал", f"Сроков за неделю: {week}. Начни что-то заранее.", tag="overload")
+                for it in items:  # «Ну что, сдал?»: на следующий день после срока и ещё раз, если просили напомнить
+                    n = (now.date() - it.due).days
+                    base = f"ask:{it.kind}:{it.ref}"
+                    if it.kind and 1 <= n <= 3 and (n == 1 and not seen(base) or seen(f"{base}:again:{now.date()}")):
+                        mark(base)
+                        title, body = build_ask(it, n)
+                        sent += send(db, subs, title, body, tag=base, act={"kind": it.kind, "id": it.ref, "src": "ask"}, actions=ASK_ACTIONS)
                 for k in rows(Km):
                     if not prefs.wait_days or k.status != "wait" or not k.wait_since:
                         continue
@@ -78,7 +86,7 @@ def tick(now_utc: datetime | None = None, send=push.send) -> int:
                 key = f"remind:{t.id}:{t.remind_at}"
                 if at <= now < at + REMIND_WINDOW and not seen(key):
                     mark(key)
-                    sent += send(db, subs, "Напоминание", t.title, tag=f"task-{t.id}")
+                    sent += send(db, subs, "Напоминание", t.title, tag=f"task-{t.id}", act={"kind": "task", "id": t.id, "src": "remind"}, actions=[{"action": "done", "title": "Готово"}, {"action": "snooze", "title": "Завтра"}])
     return sent
 
 

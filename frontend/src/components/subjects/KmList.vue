@@ -2,6 +2,7 @@
 import { CircleCheck, CircleX, Circle, Flag, GripVertical, CalendarRange, Plus, Hourglass } from 'lucide-vue-next'
 import { ref } from 'vue'
 import { fmtRange, fmtShort } from '@/lib/dates'
+import { kmRetake } from '@/lib/calc'
 import type { Km } from '@/types'
 
 defineProps<{ kms: Km[] }>()
@@ -50,6 +51,7 @@ function drag(e: PointerEvent, id: number) {
           <span v-if="k.window_start || k.window_end" class="chip"><CalendarRange :size="12" />{{ fmtRange(k.window_start, k.window_end) }}</span>
           <span v-if="k.deadline" class="chip warn"><Flag :size="12" />{{ fmtShort(k.deadline) }}</span>
           <span v-if="k.status === 'wait'" class="chip">ждёт оценки</span>
+          <span v-if="kmRetake(k)" class="chip warn">можно переписать</span>
           <span v-if="!k.counts" class="chip">вне допуска</span>
         </div>
       </div>

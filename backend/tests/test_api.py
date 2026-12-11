@@ -35,7 +35,7 @@ def test_flow():
 def test_password_admin_seen():
     with TestClient(app) as c:
         me = c.post("/api/auth/register", json={"login": "Vasya", "password": "1234"}).json()
-        assert me == {"login": "vasya", "admin": False, "seen_version": ""}
+        assert me == {"login": "vasya", "admin": False, "owner": False, "seen_version": "", "party": None}
         assert c.post("/api/auth/seen", json={"version": "v1"}).status_code == 200
         assert c.get("/api/auth/me").json()["seen_version"] == "v1"
         assert c.post("/api/auth/password", json={"old": "bad", "new": "5678"}).status_code == 400

@@ -13,6 +13,8 @@ import ScoreBar from './ScoreBar.vue'
 const p = defineProps<{ subject: Subject; stats: Stats }>()
 const ui = useUi()
 const data = useData()
+// цветом выделены только дисциплины, которым сейчас нужно внимание
+const attn = computed(() => !p.stats.secured && (p.stats.hot || p.stats.tone === 'bad' || (!!p.stats.due && daysFromToday(p.stats.due) <= 3)))
 const dueTone = computed(() => {
   if (!p.stats.due) return ''
   const n = daysFromToday(p.stats.due)
@@ -21,7 +23,7 @@ const dueTone = computed(() => {
 </script>
 
 <template>
-  <button class="tile" :style="{ '--c': subjectColor(data.subjects, subject.id) }" :class="{ secured: stats.secured }" @click="ui.open('subject', { id: subject.id })">
+  <button class="tile" :style="{ '--c': subjectColor(data.subjects, subject.id) }" :class="{ secured: stats.secured, attn }" @click="ui.open('subject', { id: subject.id })">
     <div class="top">
       <span class="chip">{{ subject.kind }}</span>
       <CircleCheck v-if="stats.secured" :size="20" class="ok" />
@@ -40,9 +42,10 @@ const dueTone = computed(() => {
 </template>
 
 <style scoped>
-.tile { display: flex; flex-direction: column; gap: .5rem; min-height: 10.5rem; padding: .9rem; text-align: left; background: color-mix(in srgb, var(--c) var(--tint), var(--surface)); border: 1px solid color-mix(in srgb, var(--c) 24%, var(--surface)); border-radius: 1.2rem; transition: transform .1s; }
-.top > .chip { background: color-mix(in srgb, var(--c) 22%, var(--surface)); color: color-mix(in srgb, var(--c) 45%, var(--fg)); font-weight: 700; }
-.bottom > .chip:not(.warn, .bad, .ok) { background: var(--surface); }
+.tile { display: flex; flex-direction: column; gap: .5rem; min-height: 10.5rem; padding: .9rem; text-align: left; background: var(--surface); border: 1px solid var(--line); border-radius: 1.2rem; transition: transform .1s; }
+.tile.attn { background: color-mix(in srgb, var(--c) var(--tint), var(--surface)); border-color: color-mix(in srgb, var(--c) 24%, var(--surface)); }
+.attn .top > .chip { background: color-mix(in srgb, var(--c) 22%, var(--surface)); color: color-mix(in srgb, var(--c) 45%, var(--fg)); font-weight: 700; }
+.attn .bottom > .chip:not(.warn, .bad, .ok) { background: var(--surface); }
 .tile.secured { opacity: .65; }
 .top { display: flex; align-items: center; justify-content: space-between; }
 h3 { font-size: 1rem; line-height: 1.25; flex: 1; display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }

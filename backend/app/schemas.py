@@ -65,6 +65,7 @@ class SubjectIn(BaseModel):
     exam_bonus: Points = 0
     need_all: bool = False
     color: str = Field("", pattern=r"^(#[0-9a-fA-F]{6})?$")
+    muted: bool = False
 
 
 class SubjectOut(SubjectIn, ORM):
@@ -85,6 +86,7 @@ class KmIn(BaseModel):
     pos: int = 0
     prep: Prep = "auto"
     lead: int | None = Field(None, ge=1, le=60)
+    retake: bool = False
 
 
 class KmOut(KmIn, ORM):
@@ -168,3 +170,11 @@ class PushSubIn(BaseModel):
 
 class EndpointIn(BaseModel):
     endpoint: str = Field(max_length=1000)
+
+
+class ActIn(BaseModel):
+    """Кнопка в уведомлении."""
+    kind: Literal["km", "task"]
+    id: int
+    action: Literal["done", "snooze"]
+    src: Literal["ask", "remind"] = "ask"

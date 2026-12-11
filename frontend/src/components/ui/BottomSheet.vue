@@ -1,11 +1,14 @@
 <script setup lang="ts">
 // Шторка снизу: закрывается свайпом вниз, тапом по фону и кнопкой «Назад»
-import { ref } from 'vue'
+import { computed, ref } from 'vue'
 import { useUi } from '@/stores/ui'
 
 defineProps<{ title?: string }>()
 const emit = defineEmits<{ close: [] }>()
-const z = 100 + useUi().stack.length * 10
+const ui = useUi()
+const z = 100 + ui.stack.length * 10
+const me = ui.stack[ui.stack.length - 1] // эта шторка: она только что добавлена наверх
+const out = computed(() => !!me?.leaving)
 const sh = ref<HTMLElement | null>(null)
 let y0: number | null = null
 let dy = 0
@@ -37,7 +40,7 @@ function end() {
 
 <template>
   <Teleport to="body">
-    <div class="ov" :style="{ zIndex: z }">
+    <div class="ov" :class="{ out }" :style="{ zIndex: z }">
       <div class="bd" @click="emit('close')" />
       <section ref="sh" class="sh" @touchstart.passive="start" @touchmove.passive="move" @touchend="end">
         <header class="sh-head">
@@ -56,6 +59,9 @@ function end() {
 
 <style scoped>
 .ov { position: fixed; inset: 0; }
+.ov.out { pointer-events: none; }
+.ov.out .bd { opacity: 0; transition: opacity .22s; }
+.ov.out .sh { transform: translateY(100%) !important; transition: transform .22s ease-in; }
 .bd { position: absolute; inset: 0; background: var(--scrim); animation: fade .25s; }
 .sh { position: absolute; left: 0; right: 0; bottom: 0; margin: auto; max-width: 32rem; max-height: 92dvh; overflow-y: auto; overscroll-behavior: contain; background: var(--sheet); border-radius: 1.4rem 1.4rem 0 0; transition: transform .25s; animation: up .28s cubic-bezier(.2, .8, .2, 1); border: 1px solid var(--line); border-bottom: 0; }
 .sh-head { position: sticky; top: 0; z-index: 2; background: var(--sheet); padding: 0 .6rem .4rem; }

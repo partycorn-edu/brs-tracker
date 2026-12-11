@@ -15,6 +15,7 @@ export interface Subject {
   exam_bonus: number
   need_all: boolean
   color: string
+  muted: boolean
 }
 export type SubjectIn = Omit<Subject, 'id'>
 
@@ -35,6 +36,7 @@ export interface Km {
   prep: Prep
   prep_eff: Exclude<Prep, 'auto'> // что получилось после автоопределения, считает сервер
   lead: number | null // для большого: за сколько дней начать, пусто значит как в настройках
+  retake: boolean // завалено, но можно переписать
 }
 export type KmIn = Omit<Km, 'id' | 'prep_eff'>
 

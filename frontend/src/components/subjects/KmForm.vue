@@ -1,5 +1,6 @@
 <script setup lang="ts">
-import { reactive, ref } from 'vue'
+import { computed, reactive, ref } from 'vue'
+import { calcSubject } from '@/lib/calc'
 import BottomSheet from '@/components/ui/BottomSheet.vue'
 import DoneButton from '@/components/ui/DoneButton.vue'
 import DateField from '@/components/ui/DateField.vue'
@@ -11,7 +12,7 @@ import TitleInput from '@/components/ui/TitleInput.vue'
 import ToggleRow from '@/components/ui/ToggleRow.vue'
 import { kmBody, useData } from '@/stores/data'
 import { useUi } from '@/stores/ui'
-import type { KmIn, KmStatus } from '@/types'
+import type { Km, KmIn, KmStatus } from '@/types'
 
 const p = defineProps<{ subjectId: number; id?: number }>()
 const data = useData()
@@ -20,13 +21,25 @@ const old = data.kms.find((k) => k.id === p.id)
 const form = reactive<KmIn>(
   old ? kmBody(old)
     : { subject_id: p.subjectId, title: '', max_points: 10, min_points: 0, got: null, window_start: null, window_end: null, deadline: null, status: 'open', counts: true,
-        prep: 'auto', lead: null,
+        prep: 'auto', lead: null, retake: false,
         pos: Math.max(-1, ...data.kms.filter((k) => k.subject_id === p.subjectId).map((k) => k.pos)) + 1 },
 )
 const createTask = reactive({ on: false })
 const statuses = [{ value: 'open', label: 'Не сдано' }, { value: 'wait', label: 'Проверка' }, { value: 'done', label: 'Сдано' }, { value: 'missed', label: 'Пропуск' }]
 
 const busy = ref(false)
+const failing = computed(() => form.status === 'missed' || (form.status !== 'wait' && form.got !== null && form.got < form.min_points))
+// что станет с допуском после этой отметки
+const warn = computed(() => {
+  const s = data.subjects.find((x) => x.id === form.subject_id)
+  if (!s || !failing.value) return null
+  const rest = data.kms.filter((k) => k.id !== p.id)
+  const before = calcSubject(s, rest.concat(old ? [{ ...old, status: 'open', got: null, retake: false }] : []))
+  const after = calcSubject(s, [...rest, { ...form, id: p.id ?? -1, prep_eff: 'normal' } as Km])
+  if (after.access === 'lost' && before.access !== 'lost') return { lost: true, text: `После этого допуск будет потерян: сдано ${after.passed} из ${after.need} нужных работ, и сдать нужное количество уже не получится.` }
+  if (after.access === 'tight' && before.access === 'free') return { lost: false, text: 'После этого запас по допуску закончится: дальше пропускать нельзя.' }
+  return null
+})
 
 async function save() {
   if (busy.value) return
@@ -37,6 +50,7 @@ async function save() {
   if (!body.window_end) body.window_end = body.window_start
   if (body.window_start && body.window_end && body.window_end < body.window_start) [body.window_start, body.window_end] = [body.window_end, body.window_start]
   if (body.got !== null && body.status === 'open') body.status = 'done'
+  if (warn.value?.lost && !confirm(warn.value.text + ' Всё равно сохранить?')) return
   busy.value = true
   try {
     await data.saveKm(body, p.id, { createTask: createTask.on })
@@ -61,6 +75,8 @@ async function remove() {
       <NumberField v-model="form.got" :label="form.status === 'wait' ? 'Ожидаю' : 'Получено'" :hint="form.status === 'wait' ? 'сколько должны поставить' : 'пусто, пока нет оценки'" />
     </FormGroup>
     <FormGroup title="Статус" hint="Проверка: работа сдана, оценки ещё нет."><Segmented :model-value="form.status" :options="statuses" @update:model-value="form.status = $event as KmStatus" /></FormGroup>
+    <p v-if="warn" class="warn" :class="{ lost: warn.lost }">{{ warn.text }}<template v-if="warn.lost"> Если работу можно переписать, включи «Можно переписать» ниже.</template></p>
+    <FormGroup v-if="failing" title="Пересдача"><ToggleRow v-model="form.retake" label="Можно переписать" hint="заваленное не считается потерянным, пока есть шанс пересдать" /></FormGroup>
     <FormGroup title="Срок сдачи" hint="Когда работу можно сдать. Одна дата значит один день.">
       <DateField v-model="form.window_start" label="С" />
       <DateField v-model="form.window_end" label="По" />
@@ -77,4 +93,8 @@ async function remove() {
   </BottomSheet>
 </template>
 
-<style scoped>.del { margin-top: 1.4rem; }</style>
+<style scoped>
+.del { margin-top: 1.4rem; }
+.warn { margin: 1rem 0 0; padding: .75rem .9rem; border-radius: 1rem; font-size: .9rem; background: color-mix(in srgb, var(--warn) 16%, var(--surface)); }
+.warn.lost { background: color-mix(in srgb, var(--danger) 16%, var(--surface)); }
+</style>

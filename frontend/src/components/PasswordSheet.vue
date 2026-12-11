@@ -27,7 +27,7 @@ async function save() {
   <BottomSheet title="Смена пароля" @close="ui.close()">
     <template #left><button class="tx" @click="ui.close()">Отмена</button></template>
     <template #right><DoneButton :busy="busy" @click="save" /></template>
-    <p class="muted hint">Если вошёл по временному паролю от администратора, впиши его в первое поле.</p>
+    <p class="muted hint">Если вошёл по временному паролю от администратора, впиши его в первое поле. После смены пароля на других устройствах придётся войти заново.</p>
     <input v-model="old" maxlength="128" class="inp" type="password" placeholder="Текущий пароль" autocomplete="current-password">
     <input v-model="pw" maxlength="128" class="inp" type="password" placeholder="Новый пароль" autocomplete="new-password">
   </BottomSheet>

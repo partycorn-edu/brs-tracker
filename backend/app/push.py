@@ -36,10 +36,10 @@ def public_key(db: Session) -> str:
     return _vapid(db)[1]
 
 
-def send(db: Session, subs: list[PushSub], title: str, body: str, tag: str = "brs", url: str = "/") -> int:
+def send(db: Session, subs: list[PushSub], title: str, body: str, tag: str = "brs", url: str = "/", actions: list | None = None, act: dict | None = None) -> int:
     """Шлёт на все устройства. Мёртвые подписки удаляет. Возвращает число доставленных."""
     v, _ = _vapid(db)
-    payload = json.dumps({"title": title, "body": body, "tag": tag, "url": url}, ensure_ascii=False)
+    payload = json.dumps({"title": title, "body": body, "tag": tag, "url": url, "actions": actions or [], "act": act}, ensure_ascii=False)
     ok = 0
     for s in subs:
         try:
