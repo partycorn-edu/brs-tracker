@@ -11,6 +11,7 @@ export const useUi = defineStore('ui', () => {
   const stack = ref<Sheet[]>([])
   const toastMsg = ref('')
   const toastAct = ref<{ label: string; run: () => unknown } | null>(null)
+  const toastErr = ref(false)
   const awards = ref<{ icon: string; name: string; how: string }[]>([]) // очередь на показ
   const celebrate = (list: typeof awards.value) => { awards.value.push(...list) }
   let seq = 0
@@ -47,8 +48,9 @@ export const useUi = defineStore('ui', () => {
   })
 
   /** Короткое сообщение; с action можно нажать кнопку, не закрывая текущий экран. */
-  function toast(msg: string, action?: { label: string; run: () => unknown }) {
+  function toast(msg: string, action?: { label: string; run: () => unknown }, error = false) {
     toastMsg.value = msg
+    toastErr.value = error
     toastAct.value = action ?? null
     clearTimeout(timer)
     timer = window.setTimeout(() => { toastMsg.value = ''; toastAct.value = null }, action ? 6000 : 3000)
@@ -59,5 +61,5 @@ export const useUi = defineStore('ui', () => {
     clearTimeout(timer)
     a?.run()
   }
-  return { tab, stack, toastMsg, toastAct, runToast, awards, celebrate, open, replace, close, toast }
+  return { tab, stack, toastMsg, toastAct, toastErr, runToast, awards, celebrate, open, replace, close, toast }
 })

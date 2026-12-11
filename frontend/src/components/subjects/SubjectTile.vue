@@ -43,8 +43,8 @@ const dueTone = computed(() => {
 
 <style scoped>
 .tile { display: flex; flex-direction: column; gap: .5rem; min-height: 10.5rem; padding: .9rem; text-align: left; background: var(--surface); border: 1px solid var(--line); border-radius: 1.2rem; transition: transform .1s; }
-.tile.attn { background: color-mix(in srgb, var(--c) var(--tint), var(--surface)); border-color: color-mix(in srgb, var(--c) 24%, var(--surface)); }
-.attn .top > .chip { background: color-mix(in srgb, var(--c) 22%, var(--surface)); color: color-mix(in srgb, var(--c) 45%, var(--fg)); font-weight: 700; }
+.tile.attn { background: color-mix(in srgb, var(--c) var(--tint), var(--surface)); border-color: color-mix(in srgb, var(--c) 34%, var(--surface)); }
+.attn .top > .chip { background: color-mix(in srgb, var(--c) 22%, var(--surface)); color: color-mix(in srgb, var(--c) var(--ca), var(--fg)); font-weight: 700; }
 .attn .bottom > .chip:not(.warn, .bad, .ok) { background: var(--surface); }
 .tile.secured { opacity: .65; }
 .top { display: flex; align-items: center; justify-content: space-between; }

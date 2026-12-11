@@ -21,22 +21,66 @@ const subjectChips = computed(() => data.statsList.map((e) => ({ id: e.subject.i
 
 // неделя с понедельника по воскресенье, листается стрелками и свайпом
 const week = ref(0) // смещение в неделях от текущей
+const target = ref<number | null>(null) // неделя, к которой едет карусель
+const cur = computed(() => target.value ?? week.value)
 const monday = (d: string) => addDays(d, -((new Date(d + 'T00:00:00').getDay() + 6) % 7))
-const weekStart = computed(() => addDays(monday(today()), week.value * 7))
-const weekLabel = computed(() => `${fmtShort(weekStart.value)} – ${fmtShort(addDays(weekStart.value, 6))}`)
-const days = computed(() =>
+const startOf = (w: number) => addDays(monday(today()), w * 7)
+const weekLabel = computed(() => `${fmtShort(startOf(cur.value))} – ${fmtShort(addDays(startOf(cur.value), 6))}`)
+const daysOf = (w: number) =>
   Array.from({ length: 7 }, (_, i) => {
-    const d = addDays(weekStart.value, i)
+    const d = addDays(startOf(w), i)
     const dt = new Date(d + 'T00:00:00')
     const colors = [...new Set(items.value.filter((e) => e.state === 'open' && touches(e, d)).map((e) => e.color))].slice(0, 3)
     return { d, n: dt.getDate(), wd: dt.toLocaleDateString('ru', { weekday: 'short' }), weekend: [0, 6].includes(dt.getDay()), colors, today: d === today(), past: d < today() }
-  }),
-)
-const dir = ref('next') // направление анимации смены недели
-function go(n: number) { dir.value = n > 0 ? 'next' : 'prev'; week.value += n; day.value = null }
+  })
+// карусель: три недели рядом, на экране средняя; едет за пальцем и доезжает сама
+const panels = computed(() => {
+  const l = target.value !== null && target.value < week.value ? target.value : week.value - 1
+  const r = target.value !== null && target.value > week.value ? target.value : week.value + 1
+  return [l, week.value, r].map((w) => ({ w, days: daysOf(w) }))
+})
+const clip = ref<HTMLElement | null>(null)
+const off = ref(0) // сдвиг в пикселях: палец или анимация
+const anim = ref(false)
+let width = 1
+let timer = 0
+function finish() {
+  clearTimeout(timer)
+  if (target.value !== null) week.value = target.value
+  target.value = null; anim.value = false; off.value = 0
+}
+const settled = (e: TransitionEvent) => { if (e.target === e.currentTarget && anim.value) finish() }
+function run(to: number) {
+  anim.value = true; off.value = to
+  clearTimeout(timer)
+  timer = window.setTimeout(() => { if (anim.value) finish() }, 500) // на случай, если браузер не пришлёт конец перехода
+}
+function slideTo(w: number) {
+  if (anim.value || w === week.value) return
+  day.value = null
+  if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) { week.value = w; return }
+  width = clip.value?.offsetWidth ?? 1
+  target.value = w
+  const to = (w > week.value ? -1 : 1) * width
+  requestAnimationFrame(() => run(to))
+}
+const go = (n: number) => slideTo(week.value + n)
 let x0 = 0
-const swipeStart = (e: TouchEvent) => { x0 = e.touches[0].clientX }
-const swipeEnd = (e: TouchEvent) => { const dx = e.changedTouches[0].clientX - x0; if (Math.abs(dx) > 50) go(dx < 0 ? 1 : -1) }
+let y0 = 0
+let drag = false
+const ts = (e: TouchEvent) => { if (anim.value) return; x0 = e.touches[0].clientX; y0 = e.touches[0].clientY; drag = false; width = clip.value?.offsetWidth ?? 1 }
+const tm = (e: TouchEvent) => {
+  if (anim.value) return
+  const dx = e.touches[0].clientX - x0
+  if (!drag && Math.abs(dx) > 8 && Math.abs(dx) > Math.abs(e.touches[0].clientY - y0)) drag = true
+  if (drag) off.value = Math.max(-width, Math.min(width, dx))
+}
+const te = () => {
+  if (!drag) return
+  drag = false
+  if (Math.abs(off.value) > width * 0.2) slideTo(week.value + (off.value < 0 ? 1 : -1))
+  else if (off.value) run(0)
+}
 const dayItems = computed(() => (day.value ? items.value.filter((e) => touches(e, day.value!)) : []))
 
 const sections = computed(() =>
@@ -74,18 +118,18 @@ function open(e: EvItem) {
 
     <div class="wk">
       <button class="icon-btn" aria-label="Предыдущая неделя" @click="go(-1)"><ChevronLeft :size="18" /></button>
-      <button class="wl" :disabled="week === 0" @click="go(-week)">{{ week === 0 ? 'Эта неделя' : 'К сегодняшней' }}<small>{{ weekLabel }}</small></button>
+      <button class="wl" :disabled="cur === 0" @click="slideTo(0)">{{ cur === 0 ? 'Эта неделя' : 'К сегодняшней' }}<small>{{ weekLabel }}</small></button>
       <button class="icon-btn" aria-label="Следующая неделя" @click="go(1)"><ChevronRight :size="18" /></button>
     </div>
-    <div class="clip">
-      <Transition :name="'wk-' + dir">
-        <div :key="week" class="strip" @touchstart.passive="swipeStart" @touchend.passive="swipeEnd">
-          <button v-for="x in days" :key="x.d" class="day" :class="{ on: day === x.d, today: x.today, we: x.weekend, past: x.past }" @click="pickDay(x.d)">
+    <div ref="clip" class="clip" @touchstart.passive="ts" @touchmove.passive="tm" @touchend.passive="te" @touchcancel.passive="te">
+      <div class="track" :class="{ anim }" :style="{ transform: `translateX(calc(-33.3333% + ${off}px))` }" @transitionend="settled">
+        <div v-for="p in panels" :key="p.w" class="strip">
+          <button v-for="x in p.days" :key="x.d" class="day" :class="{ on: day === x.d, today: x.today, we: x.weekend, past: x.past }" @click="pickDay(x.d)">
             <small>{{ x.wd }}</small><b>{{ x.n }}</b>
             <span class="dots"><i v-for="c in x.colors" :key="c" :style="{ background: c }" /></span>
           </button>
         </div>
-      </Transition>
+      </div>
     </div>
     <div class="kinds">
       <button v-for="k in KINDS" :key="k.v" :class="{ on: prefs.kind === k.v }" @click="prefs.kind = k.v">{{ k.l }}</button>
@@ -132,16 +176,14 @@ function open(e: EvItem) {
 </template>
 
 <style scoped>
-.clip { overflow: hidden; }
-.wk-next-enter-active, .wk-next-leave-active, .wk-prev-enter-active, .wk-prev-leave-active { transition: transform .28s cubic-bezier(.2, .8, .2, 1), opacity .28s; position: relative; }
-.wk-next-enter-from, .wk-prev-leave-to { transform: translateX(40%); opacity: 0; }
-.wk-next-leave-to, .wk-prev-enter-from { transform: translateX(-40%); opacity: 0; }
-@media (prefers-reduced-motion: reduce) { .wk-next-enter-active, .wk-next-leave-active, .wk-prev-enter-active, .wk-prev-leave-active { transition: none; } }
+.clip { overflow: hidden; touch-action: pan-y; margin-inline: -.15rem; }
+.track { display: flex; width: 300%; }
+.track.anim { transition: transform .32s cubic-bezier(.22, .9, .28, 1); }
 .wk { display: flex; align-items: center; justify-content: space-between; gap: .5rem; margin-bottom: .5rem; }
 .wk .icon-btn { width: 2.2rem; height: 2.2rem; }
 .wl { flex: 1; display: flex; flex-direction: column; align-items: center; line-height: 1.2; font-weight: 600; font-size: .9rem; }
 .wl:disabled { opacity: 1; color: var(--fg); } .wl:not(:disabled) { color: var(--primary); }
-.strip { display: grid; grid-template-columns: repeat(7, 1fr); gap: .3rem; margin-bottom: .7rem; }
+.strip { flex: 0 0 33.3333%; box-sizing: border-box; padding-inline: .15rem; display: grid; grid-template-columns: repeat(7, 1fr); gap: .3rem; margin-bottom: .7rem; }
 .kinds { display: flex; gap: .3rem; padding: .25rem; background: var(--surface-2); border-radius: .8rem; margin-bottom: .6rem; }
 .kinds button { flex: 1; padding: .4rem; border-radius: .6rem; color: var(--muted); font-weight: 600; font-size: .85rem; }
 .kinds button.on { background: var(--primary); color: var(--on-primary); }

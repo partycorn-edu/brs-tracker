@@ -55,7 +55,7 @@ async function remove() {
       <ToggleRow v-model="form.need_all" label="Сдавать все КМ" hint="не закрывать, пока есть несданные" />
       <ToggleRow v-model="form.muted" label="Не присылать уведомления" hint="сводки и вопросы про эту дисциплину молчат" />
     </FormGroup>
-    <FormGroup title="Цвет"><ColorPick v-model="form.color" /></FormGroup>
+    <FormGroup title="Цвет"><ColorPick v-model="form.color" none /></FormGroup>
     <FormGroup title="Цель"><Segmented v-model="form.goal" :options="goals()" /></FormGroup>
     <FormGroup title="Набранные баллы">
       <NumberField v-model="form.att" label="Посещения" :suffix="`из ${CFG.att}`" />

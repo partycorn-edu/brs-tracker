@@ -68,7 +68,7 @@ async function setOn(v: boolean) {
     }
   } catch (e) {
     on.value = !v
-    ui.toast(e instanceof Error ? e.message : 'Не получилось')
+    ui.toast(e instanceof Error ? e.message : 'Не получилось', undefined, true)
   } finally { busy.value = false }
 }
 async function test() {

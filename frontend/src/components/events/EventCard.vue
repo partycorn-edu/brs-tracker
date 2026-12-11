@@ -44,7 +44,7 @@ const range = computed(() => fmtRange(p.item.start, p.item.end))
 .meta { display: flex; flex-wrap: wrap; gap: .1rem .6rem; font-size: .72rem; color: var(--muted); }
 .m { display: inline-flex; align-items: center; gap: .2rem; white-space: nowrap; }
 .m.flag { color: var(--warn); } .m.big { color: var(--primary); }
-.subj { color: color-mix(in srgb, var(--c) 60%, var(--fg)); font-weight: 600; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.subj { color: color-mix(in srgb, var(--c) var(--ca), var(--fg)); font-weight: 600; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .line { position: relative; display: block; height: .25rem; margin-top: .2rem; border-radius: .2rem; background: var(--surface-3); }
 .line i { display: block; height: 100%; border-radius: .2rem; background: var(--c); }
 .line .fl { position: absolute; top: -.45rem; margin-left: -.35rem; color: var(--warn); fill: var(--warn); }
