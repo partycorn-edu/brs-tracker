@@ -1,15 +1,19 @@
 from datetime import date, datetime
-from typing import Literal
+from typing import Annotated, Literal
 
-from pydantic import BaseModel, ConfigDict, Field, computed_field
+from pydantic import AfterValidator, BaseModel, ConfigDict, Field, computed_field
 
 from .prep import guess
 
 Kind = Literal["ЭКЗ", "ЗД", "ЗАЧ"]
 Goal = Literal["z", "3", "4", "5", "45"]
-Status = Literal["open", "done", "missed"]
+Status = Literal["open", "done", "missed", "wait"]
 Prep = Literal["auto", "normal", "big", "class"]
 LocalDateTime = Field(None, pattern=r"^\d{4}-\d\d-\d\dT\d\d:\d\d$")
+
+
+# баллы всегда в пределах 0..1000
+Points = Annotated[float, AfterValidator(lambda v: min(max(v, 0), 1000) if v == v else 0)]
 
 
 class ORM(BaseModel):
@@ -19,12 +23,19 @@ class ORM(BaseModel):
 class Credentials(BaseModel):
     login: str = Field(min_length=3, max_length=64)
     password: str = Field(min_length=4, max_length=128)
-    code: str = ""
+    code: str = Field("", max_length=64)
+
+
+class Party(BaseModel):
+    awards: list[Annotated[str, Field(max_length=20)]] = Field(default=[], max_length=100)
+    closed: list[int] = Field(default=[], max_length=500)
 
 
 class UserOut(BaseModel):
+    party: Party | None = None
     login: str
     admin: bool = False
+    owner: bool = False
     seen_version: str = ""
 
 
@@ -37,19 +48,23 @@ class SeenIn(BaseModel):
     version: str = Field(max_length=16)
 
 
-class AdminUser(BaseModel):
+class AdminUser(ORM):
     id: int
     login: str
+    role: str
+    last_seen: datetime | None
 
 
 class SubjectIn(BaseModel):
     name: str = Field(min_length=1, max_length=200)
     kind: Kind = "ЭКЗ"
     goal: Goal = "4"
-    att: float = 20
-    ach: float = 0
-    exam: float | None = None
-    exam_bonus: float = 0
+    att: Points = 20
+    ach: Points = 0
+    exam: Points | None = None
+    exam_bonus: Points = 0
+    need_all: bool = False
+    color: str = Field("", pattern=r"^(#[0-9a-fA-F]{6})?$")
 
 
 class SubjectOut(SubjectIn, ORM):
@@ -59,9 +74,9 @@ class SubjectOut(SubjectIn, ORM):
 class KmIn(BaseModel):
     subject_id: int
     title: str = Field(min_length=1, max_length=200)
-    max_points: float = 0
-    min_points: float = 0
-    got: float | None = None
+    max_points: Points = 0
+    min_points: Points = 0
+    got: Points | None = None
     window_start: date | None = None
     window_end: date | None = None
     deadline: date | None = None
@@ -90,7 +105,7 @@ class TaskIn(BaseModel):
     deadline: date | None = None
     done: bool = False
     star: bool = False
-    note: str = ""
+    note: str = Field("", max_length=5000)
     prep: Prep = "auto"
     lead: int | None = Field(None, ge=1, le=60)
     remind_at: str | None = LocalDateTime
@@ -128,8 +143,17 @@ class PrefsIn(BaseModel):
     evening_time: str = Field("20:00", pattern=r"^([01]\d|2[0-3]):[0-5]\d$")
 
 
+    wait_days: int = Field(14, ge=0, le=60)
+    overload: bool = True
+
+
 class PrefsOut(PrefsIn):
     devices: int = 0
+    mute_until: datetime | None = None
+
+
+class MuteIn(BaseModel):
+    hours: int = Field(ge=0, le=720)
 
 
 class PushKeys(BaseModel):

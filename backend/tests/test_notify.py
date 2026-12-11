@@ -50,8 +50,8 @@ def test_evening_and_guess():
 
 
 def test_collect_skips_secured_and_dedupes_km_task():
-    s_ok = NS(id=1, name="Закрытая", att=20, ach=0, goal="z")
-    s_hot = NS(id=2, name="Горящая", att=20, ach=0, goal="5")
+    s_ok = NS(id=1, name="Закрытая", att=20, ach=0, exam=None, exam_bonus=0, goal="z")
+    s_hot = NS(id=2, name="Горящая", att=20, ach=0, exam=None, exam_bonus=0, goal="5")
     kms = [
         NS(id=1, subject_id=1, title="КМ1", got=30, min_points=10, status="done", counts=True, deadline=None, window_end=date(2026, 11, 21), prep="auto", lead=None, max_points=10),
         NS(id=2, subject_id=1, title="КМ2", got=None, min_points=0, status="open", counts=False, deadline=None, window_end=date(2026, 11, 21), prep="auto", lead=None, max_points=10),
@@ -59,6 +59,8 @@ def test_collect_skips_secured_and_dedupes_km_task():
     ]
     tasks = [NS(id=1, subject_id=2, km_id=3, title="Задача КМ3", deadline=date(2026, 11, 21), done=False, prep="class", lead=None)]
     assert secured_ids([s_ok, s_hot], kms) == {1}
+    s_exam = NS(id=3, name="Экзамен", att=20, ach=0, exam=35, exam_bonus=5, goal="4")
+    assert secured_ids([s_exam], []) == {3}  # семестровый контроль идёт в зачёт цели
     got = collect([s_ok, s_hot], kms, tasks)
     assert [i.label for i in got] == ["Задача КМ3 (Горящая)"]  # КМ3 заменена задачей, закрытая молчит
     assert len(collect([s_ok, s_hot], kms, [])) == 1

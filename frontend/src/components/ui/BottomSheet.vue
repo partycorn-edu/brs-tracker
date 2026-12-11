@@ -56,10 +56,10 @@ function end() {
 
 <style scoped>
 .ov { position: fixed; inset: 0; }
-.bd { position: absolute; inset: 0; background: #000b; animation: fade .25s; }
-.sh { position: absolute; left: 0; right: 0; bottom: 0; margin: auto; max-width: 32rem; max-height: 92dvh; overflow-y: auto; overscroll-behavior: contain; background: #16171a; border-radius: 1.4rem 1.4rem 0 0; transition: transform .25s; animation: up .28s cubic-bezier(.2, .8, .2, 1); border: 1px solid var(--line); border-bottom: 0; }
-.sh-head { position: sticky; top: 0; z-index: 2; background: #16171a; padding: 0 .6rem .4rem; }
-.grab { width: 2.6rem; height: .3rem; border-radius: .2rem; background: #555; margin: .5rem auto .3rem; }
+.bd { position: absolute; inset: 0; background: var(--scrim); animation: fade .25s; }
+.sh { position: absolute; left: 0; right: 0; bottom: 0; margin: auto; max-width: 32rem; max-height: 92dvh; overflow-y: auto; overscroll-behavior: contain; background: var(--sheet); border-radius: 1.4rem 1.4rem 0 0; transition: transform .25s; animation: up .28s cubic-bezier(.2, .8, .2, 1); border: 1px solid var(--line); border-bottom: 0; }
+.sh-head { position: sticky; top: 0; z-index: 2; background: var(--sheet); padding: 0 .6rem .4rem; }
+.grab { width: 2.6rem; height: .3rem; border-radius: .2rem; background: var(--surface-3); margin: .5rem auto .3rem; }
 .bar { display: flex; align-items: center; justify-content: space-between; gap: .5rem; min-height: 2.6rem; }
 .bar h3 { flex: 1; text-align: center; font-size: 1.05rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .side { min-width: 5rem; } .side.right { text-align: right; }

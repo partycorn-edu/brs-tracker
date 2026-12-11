@@ -1,6 +1,6 @@
 export type Kind = 'ЭКЗ' | 'ЗД' | 'ЗАЧ'
 export type Goal = 'z' | '3' | '4' | '5' | '45'
-export type KmStatus = 'open' | 'done' | 'missed'
+export type KmStatus = 'open' | 'done' | 'missed' | 'wait'
 /** Как готовиться: авто (определяется по названию и баллам), обычное, большое (начать заранее), только на паре. */
 export type Prep = 'auto' | 'normal' | 'big' | 'class'
 
@@ -13,6 +13,8 @@ export interface Subject {
   ach: number
   exam: number | null
   exam_bonus: number
+  need_all: boolean
+  color: string
 }
 export type SubjectIn = Omit<Subject, 'id'>
 
@@ -55,7 +57,8 @@ export interface Task {
 }
 export type TaskIn = Omit<Task, 'id' | 'created_at' | 'updated_at' | 'prep_eff'>
 
-export interface User { login: string; admin: boolean; seen_version: string }
+export interface Party { awards: string[]; closed: number[] }
+export interface User { login: string; admin: boolean; owner: boolean; seen_version: string; party?: Party | null }
 
 export interface Opt {
   value: string | number | null
@@ -73,5 +76,8 @@ export interface NotifPrefs {
   big_lead: number
   evening: boolean
   evening_time: string
+  wait_days: number
+  overload: boolean
   devices: number
+  mute_until?: string | null
 }

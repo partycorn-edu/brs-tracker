@@ -24,7 +24,7 @@ const form = reactive<KmIn>(
         pos: Math.max(-1, ...data.kms.filter((k) => k.subject_id === p.subjectId).map((k) => k.pos)) + 1 },
 )
 const createTask = reactive({ on: false })
-const statuses = [{ value: 'open', label: 'Не сдано' }, { value: 'done', label: 'Сдано' }, { value: 'missed', label: 'Пропущено' }]
+const statuses = [{ value: 'open', label: 'Не сдано' }, { value: 'wait', label: 'Проверка' }, { value: 'done', label: 'Сдано' }, { value: 'missed', label: 'Пропуск' }]
 
 const busy = ref(false)
 
@@ -58,9 +58,9 @@ async function remove() {
     <FormGroup title="Баллы">
       <NumberField v-model="form.max_points" label="Максимум" />
       <NumberField v-model="form.min_points" label="Проходной балл" hint="ниже него баллы не засчитываются" />
-      <NumberField v-model="form.got" label="Получено" hint="пусто, пока нет оценки" />
+      <NumberField v-model="form.got" :label="form.status === 'wait' ? 'Ожидаю' : 'Получено'" :hint="form.status === 'wait' ? 'сколько должны поставить' : 'пусто, пока нет оценки'" />
     </FormGroup>
-    <FormGroup title="Статус"><Segmented :model-value="form.status" :options="statuses" @update:model-value="form.status = $event as KmStatus" /></FormGroup>
+    <FormGroup title="Статус" hint="Проверка: работа сдана, оценки ещё нет."><Segmented :model-value="form.status" :options="statuses" @update:model-value="form.status = $event as KmStatus" /></FormGroup>
     <FormGroup title="Срок сдачи" hint="Когда работу можно сдать. Одна дата значит один день.">
       <DateField v-model="form.window_start" label="С" />
       <DateField v-model="form.window_end" label="По" />

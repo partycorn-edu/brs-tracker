@@ -1,5 +1,6 @@
 import hashlib
 import secrets
+from datetime import datetime, timedelta, timezone
 
 from fastapi import Depends, HTTPException, Request
 from sqlalchemy import select
@@ -21,10 +22,17 @@ def hash_password(password: str, salt: str) -> str:
     return hashlib.scrypt(password.encode(), salt=salt.encode(), n=2**14, r=8, p=1).hex()
 
 
+def utcnow() -> datetime:
+    return datetime.now(timezone.utc).replace(tzinfo=None)
+
+
 def current_user(req: Request, db: Session = Depends(get_db)) -> User:
     token = req.cookies.get("s")
     stmt = select(User).join(AuthSession, AuthSession.user_id == User.id).where(AuthSession.token == token)
     user = db.scalar(stmt) if token else None
     if not user:
         raise HTTPException(401, "Нужен вход")
+    if not user.last_seen or utcnow() - user.last_seen > timedelta(minutes=1):
+        user.last_seen = utcnow()
+        db.commit()
     return user

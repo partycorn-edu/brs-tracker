@@ -19,7 +19,7 @@ export const COLORS = {
   exam: '#1b77f6',
   ach: '#ec2f96',
   bonus: '#f85aab',
-  potential: '#4a4d55',
+  potential: 'var(--potential)',
 }
 
 export const GOAL_LABEL: Record<Goal, string> = { z: 'Зачтено', '3': '3', '4': '4', '5': '5', '45': '4 или 5' }

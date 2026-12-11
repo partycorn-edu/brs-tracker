@@ -11,6 +11,7 @@ export const addDays = (s: string, n: number) => {
   return iso(d)
 }
 export const fmtShort = (s: string) => parse(s).toLocaleDateString('ru', { day: 'numeric', month: 'short' }).replace('.', '')
+export const fmtDue = (s: string) => ['сегодня', 'завтра', 'послезавтра'][daysFromToday(s)] ?? fmtShort(s)
 export const fmtRel = (s: string) => {
   const n = daysFromToday(s)
   if (n === 0) return 'Сегодня'
@@ -29,3 +30,14 @@ export const fmtDateTime = (s: string) =>
   new Date(/Z|[+-]\d\d:?\d\d$/.test(s) ? s : s + 'Z').toLocaleString('ru', {
     day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit',
   })
+
+const MONTHS = ['янв', 'февр', 'мар', 'апр', 'мая', 'июн', 'июл', 'авг', 'сент', 'окт', 'нояб', 'дек']
+/** «был(а) вчера в 18:05». Время сервера в UTC, показываем местное. */
+export const fmtSeen = (s: string | null) => {
+  if (!s) return 'ещё не заходил(а)'
+  const t = new Date(s + 'Z')
+  if (Date.now() - t.getTime() < 2 * 60e3) return 'был(а) только что'
+  const ago = -daysFromToday(iso(t))
+  const day = ['сегодня', 'вчера', 'позавчера'][ago] ?? `${t.getDate()} ${MONTHS[t.getMonth()]} ${t.getFullYear()}`
+  return `был(а) ${day} в ${pad(t.getHours())}:${pad(t.getMinutes())}`
+}

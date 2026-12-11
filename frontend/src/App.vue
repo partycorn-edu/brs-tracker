@@ -1,10 +1,17 @@
 <script setup lang="ts">
 import { CalendarRange, LayoutGrid, ListChecks } from 'lucide-vue-next'
-import { onMounted } from 'vue'
+import { onMounted, watch } from 'vue'
+import AwardBanner from '@/components/AwardBanner.vue'
+import { loadNews, news } from '@/lib/news'
+import AwardsSheet from '@/components/AwardsSheet.vue'
+import { startParty } from '@/lib/party'
 import { setApiHandlers } from '@/api'
 import PasswordSheet from '@/components/PasswordSheet.vue'
 import UsersSheet from '@/components/UsersSheet.vue'
 import WhatsNewSheet from '@/components/WhatsNewSheet.vue'
+import WrappedSheet from '@/components/WrappedSheet.vue'
+import { sync } from '@/lib/offline'
+import '@/stores/appPrefs'
 import { LATEST } from '@/changelog'
 import EventsSettings from '@/components/events/EventsSettings.vue'
 import NotifySheet from '@/components/NotifySheet.vue'
@@ -29,7 +36,7 @@ const ui = useUi()
 const sheets: Record<SheetName, any> = {
   subject: SubjectSheet, subjectForm: SubjectForm, kmForm: KmForm, taskForm: TaskForm,
   picker: PickerSheet, settings: SettingsSheet, eventsSettings: EventsSettings, notify: NotifySheet,
-  whatsNew: WhatsNewSheet, password: PasswordSheet, users: UsersSheet,
+  whatsNew: WhatsNewSheet, password: PasswordSheet, users: UsersSheet, wrapped: WrappedSheet, awards: AwardsSheet,
 }
 const tabs: { id: Tab; label: string; icon: any }[] = [
   { id: 'subjects', label: 'Дисциплины', icon: LayoutGrid },
@@ -37,14 +44,27 @@ const tabs: { id: Tab; label: string; icon: any }[] = [
   { id: 'events', label: 'События', icon: CalendarRange },
 ]
 
+startParty()
+watch(() => auth.user, (u) => { if (!u) { data.loaded = false; news.value = []; ui.awards = [] } else loadNews() })
 setApiHandlers(() => { auth.user = null }, (m) => ui.toast(m))
 onMounted(async () => {
   await auth.check()
   if (auth.user) {
     await data.load().catch(() => {})
     if (auth.user.seen_version !== LATEST) ui.open('whatsNew') // один раз после обновления
+    // ярлыки на значке приложения
+    const go = new URLSearchParams(location.search).get('go')
+    if (go === 'events') ui.tab = 'events'
+    if (go === 'task') { ui.tab = 'tasks'; ui.open('taskForm') }
+    if (go) history.replaceState(history.state, '', '/')
   }
 })
+// сеть вернулась или приложение открыли снова: досылаем и обновляем
+const resync = () => { if (auth.user) { data.load().catch(() => {}); loadNews() } }
+window.addEventListener('online', resync)
+window.addEventListener('offline', () => { sync.offline = true })
+document.addEventListener('visibilitychange', () => { if (!document.hidden) resync() })
+setInterval(() => { if (sync.queue.length) resync() }, 30000)
 window.addEventListener('keydown', (e) => { if (e.key === 'Escape') ui.close() })
 </script>
 
@@ -55,6 +75,8 @@ window.addEventListener('keydown', (e) => { if (e.key === 'Escape') ui.close() }
       <SubjectsView v-if="ui.tab === 'subjects'" />
       <TasksView v-else-if="ui.tab === 'tasks'" />
       <EventsView v-else />
+      <div v-if="sync.offline || sync.queue.length" class="net">{{ sync.offline ? 'Нет интернета' : 'Синхронизация' }}<template v-if="sync.queue.length">, ждут отправки: {{ sync.queue.length }}</template></div>
+      <AwardBanner />
       <nav class="nav">
         <button v-for="t in tabs" :key="t.id" :class="{ on: ui.tab === t.id }" @click="ui.tab = t.id"><component :is="t.icon" :size="22" />{{ t.label }}</button>
       </nav>

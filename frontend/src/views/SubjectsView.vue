@@ -1,6 +1,9 @@
 <script setup lang="ts">
 import { CircleCheck, Flame, Hourglass, Plus, Settings } from 'lucide-vue-next'
 import { computed } from 'vue'
+import NewsCards from '@/components/NewsCards.vue'
+import NowCard from '@/components/NowCard.vue'
+import { appPrefs } from '@/stores/appPrefs'
 import InstallBanner from '@/components/InstallBanner.vue'
 import SubjectTile from '@/components/subjects/SubjectTile.vue'
 import { useData } from '@/stores/data'
@@ -19,12 +22,14 @@ const working = computed(() => data.statsList.length - closed.value - hot.value)
       <h1>Дисциплины<span class="count">{{ data.subjects.length }}</span></h1>
       <button class="icon-btn" aria-label="Настройки" @click="ui.open('settings')"><Settings :size="20" /></button>
     </header>
+    <NewsCards />
     <InstallBanner />
     <div class="counters">
-      <div class="card"><CircleCheck :size="18" class="ok" /><b>{{ closed }}</b><small>закрыто</small></div>
+      <div class="card"><Flame :size="18" class="bad" /><b>{{ hot }}</b><small>делать всё</small></div>
       <div class="card"><Hourglass :size="18" class="muted" /><b>{{ working }}</b><small>в работе</small></div>
-      <div class="card"><Flame :size="18" class="bad" /><b>{{ hot }}</b><small>горит</small></div>
+      <div class="card"><CircleCheck :size="18" class="ok" /><b>{{ closed }}</b><small>закрыто</small></div>
     </div>
+    <NowCard v-if="appPrefs.now" />
     <div class="grid">
       <SubjectTile v-for="e in data.statsList" :key="e.subject.id" :subject="e.subject" :stats="e.stats" />
       <button class="add" @click="ui.open('subjectForm')"><Plus :size="28" /><span>Дисциплина</span></button>

@@ -1,7 +1,9 @@
 import { defineStore } from 'pinia'
-import { computed, ref, type Ref } from 'vue'
+import { computed, ref, watch, type Ref } from 'vue'
 import { api } from '@/api'
 import { byImportance, calcSubject, kmTaskDates } from '@/lib/calc'
+import { cached, flush, save, sync } from '@/lib/offline'
+import { useUi } from '@/stores/ui'
 import type { Km, KmIn, Subject, SubjectIn, Task, TaskIn } from '@/types'
 
 async function upsert<T extends { id: number }>(list: Ref<T[]>, path: string, body: object, id?: number): Promise<T> {
@@ -26,6 +28,7 @@ export const useData = defineStore('data', () => {
   const subjects = ref<Subject[]>([])
   const kms = ref<Km[]>([])
   const tasks = ref<Task[]>([])
+  const loaded = ref(false)
 
   // дисциплины со статистикой, самые важные первыми
   const statsList = computed(() =>
@@ -34,11 +37,18 @@ export const useData = defineStore('data', () => {
   const rank = computed(() => new Map(statsList.value.map((e, i) => [e.subject.id, i])))
 
   async function load() {
-    const d = await api<{ subjects: Subject[]; kms: Km[]; tasks: Task[] }>('GET', '/api/data')
+    type D = { subjects: Subject[]; kms: Km[]; tasks: Task[] }
+    await flush((m) => useUi().toast(m))
+    const local = cached<D | null>('brs.data', null)
+    // пока очередь не отправлена, локальная копия новее серверной
+    const d = sync.queue.length && local ? local : await api<D>('GET', '/api/data').catch((e) => { if (local) return local; throw e })
     subjects.value = d.subjects
     kms.value = d.kms
     tasks.value = d.tasks
+    loaded.value = true
   }
+
+  watch([subjects, kms, tasks], () => save('brs.data', { subjects: subjects.value, kms: kms.value, tasks: tasks.value }), { deep: true })
 
   const saveSubject = (body: SubjectIn, id?: number) => upsert(subjects, '/api/subjects', body, id)
   async function removeSubject(id: number) {
@@ -68,7 +78,7 @@ export const useData = defineStore('data', () => {
       const prepChanged = old.prep !== km.prep || old.lead !== km.lead
       for (const t of tasks.value.filter((t) => t.km_id === km.id)) {
         const dates = !t.done && datesChanged ? b : { start: t.start, deadline: t.deadline }
-        const done = old.status !== km.status ? km.status === 'done' : t.done
+        const done = old.status !== km.status ? km.status === 'done' || km.status === 'wait' : t.done
         const prep = prepChanged ? { prep: km.prep, lead: km.lead } : { prep: t.prep, lead: t.lead }
         if (dates.start !== t.start || dates.deadline !== t.deadline || done !== t.done || prep.prep !== t.prep || prep.lead !== t.lead) {
           await saveTask({ ...taskBody(t), ...dates, ...prep, done }, t.id)
@@ -102,5 +112,5 @@ export const useData = defineStore('data', () => {
     tasks.value = []
   }
 
-  return { subjects, kms, tasks, statsList, rank, load, saveSubject, removeSubject, saveKm, removeKm, reorderKms, saveTask, removeTask, toggleTask, resetSemester }
+  return { loaded, subjects, kms, tasks, statsList, rank, load, saveSubject, removeSubject, saveKm, removeKm, reorderKms, saveTask, removeTask, toggleTask, resetSemester }
 })

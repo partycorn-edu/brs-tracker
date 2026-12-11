@@ -1,10 +1,15 @@
 // сначала сеть, кэш только запасной; запросы к API не кэшируем
-const V = 'brs-v5'
+const V = 'brs-v6'
 const SHELL = ['/', '/manifest.webmanifest']
 
 self.addEventListener('install', (e) => {
   // один недоступный файл не должен ломать установку воркера
-  e.waitUntil(caches.open(V).then((c) => Promise.all(SHELL.map((u) => c.add(u).catch(() => {})))))
+  e.waitUntil(caches.open(V).then(async (c) => {
+    // вместе со страницей сразу кладём её скрипты и стили, чтобы офлайн работал с первого визита
+    const html = await fetch('/').then((r) => r.text()).catch(() => '')
+    const assets = [...html.matchAll(/(?:src|href)="(\/assets\/[^"]+)"/g)].map((m) => m[1])
+    await Promise.all([...SHELL, ...assets].map((u) => c.add(u).catch(() => {})))
+  }))
   self.skipWaiting()
 })
 self.addEventListener('activate', (e) => {

@@ -27,9 +27,9 @@ async function submit() {
   <form class="page auth" @submit.prevent="submit">
     <h1>БРС</h1>
     <p class="muted">{{ register ? 'Создай аккаунт' : 'Войди, чтобы увидеть свои дисциплины' }}</p>
-    <input v-model="login" class="field" placeholder="Логин" autocapitalize="none" autocomplete="username">
-    <input v-model="password" class="field" type="password" placeholder="Пароль" :autocomplete="register ? 'new-password' : 'current-password'">
-    <input v-if="register" v-model="code" class="field" placeholder="Код приглашения">
+    <input v-model="login" maxlength="64" class="field" placeholder="Логин" autocapitalize="none" autocomplete="username">
+    <input v-model="password" maxlength="128" class="field" type="password" placeholder="Пароль" :autocomplete="register ? 'new-password' : 'current-password'">
+    <input v-if="register" v-model="code" maxlength="64" class="field" placeholder="Код приглашения">
     <button class="btn primary block" :disabled="busy"><component :is="register ? UserPlus : LogIn" :size="18" />{{ register ? 'Зарегистрироваться' : 'Войти' }}</button>
     <button v-if="!register" type="button" class="tx switch-mode" @click="forgot = !forgot">Забыли пароль?</button>
     <p v-if="forgot && !register" class="muted hint">Напиши администратору сайта. Он выдаст временный пароль, а ты сменишь его в Настройках, раздел «Аккаунт».</p>

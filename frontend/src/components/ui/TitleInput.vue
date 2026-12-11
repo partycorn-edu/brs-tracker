@@ -4,5 +4,5 @@ defineProps<{ placeholder: string }>()
 </script>
 
 <template>
-  <input v-model="model" class="title-input" :placeholder="placeholder" enterkeyhint="done">
+  <input v-model="model" maxlength="200" class="title-input" :placeholder="placeholder" enterkeyhint="done">
 </template>

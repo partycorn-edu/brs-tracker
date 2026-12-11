@@ -76,7 +76,7 @@ async function remove() {
     </FormGroup>
     <PrepFields v-model:prep="form.prep" v-model:lead="form.lead" />
     <FormGroup title="Напоминание" hint="Придёт уведомлением в это время. Уведомления включаются в настройках."><DateTimeField v-model="form.remind_at" label="Напомнить" /></FormGroup>
-    <FormGroup title="Заметка"><textarea v-model="form.note" class="area" rows="3" placeholder="Заметка к задаче" /></FormGroup>
+    <FormGroup title="Заметка"><textarea maxlength="5000" v-model="form.note" class="area" rows="3" placeholder="Заметка к задаче" /></FormGroup>
     <p v-if="old" class="info muted">Создана {{ fmtDateTime(old.created_at) }} · изменена {{ fmtDateTime(old.updated_at) }}</p>
     <button v-if="id" class="btn danger block del" @click="remove">Удалить задачу</button>
   </BottomSheet>

@@ -24,7 +24,7 @@ export interface EvItem {
   end: string | null // срок сдачи до
   flag: string | null // мой дедлайн
   due: string | null // главный срок
-  state: 'open' | 'done' | 'missed'
+  state: 'open' | 'done' | 'missed' | 'wait'
   points: string // «5/10» для КМ
   prep: Exclude<Prep, 'auto'>
 }
@@ -33,6 +33,8 @@ export interface Badge { big: string; small: string; tone: '' | 'info' | 'warn' 
 /** Цвет дисциплины не зависит от порядка важности, чтобы не прыгал. */
 export const subjectColor = (subjects: Subject[], id: number | null) => {
   const i = [...subjects].sort((a, b) => a.id - b.id).findIndex((s) => s.id === id)
+  const own = subjects.find((s) => s.id === id)?.color
+  if (own) return own
   return i < 0 ? '#6b7280' : SUBJECT_COLORS[i % SUBJECT_COLORS.length]
 }
 
@@ -58,7 +60,7 @@ export function buildItems(subjects: Subject[], kms: Km[], tasks: Task[], prefs:
     })
   }
   return out
-    .filter((e) => (prefs.showDone || e.state === 'open') && (prefs.subject === null || e.subjectId === prefs.subject) && (prefs.kind === 'all' || prefs.kind === e.kind))
+    .filter((e) => (prefs.showDone || e.state === 'open' || e.state === 'wait') && (prefs.subject === null || e.subjectId === prefs.subject) && (prefs.kind === 'all' || prefs.kind === e.kind))
     .sort((a, b) => cmpDate(a.due, b.due))
 }
 
@@ -66,6 +68,7 @@ export function buildItems(subjects: Subject[], kms: Km[], tasks: Task[], prefs:
 export function badge(e: EvItem): Badge {
   if (e.state === 'done') return { big: 'готово', small: e.kind === 'km' ? 'сдано' : 'выполнено', tone: 'ok' }
   if (e.state === 'missed') return { big: 'пропущено', small: '', tone: 'bad' }
+  if (e.state === 'wait') return { big: 'ждём', small: 'оценку', tone: 'info' }
   if (!e.due) return { big: '', small: 'без срока', tone: '' }
   const n = daysFromToday(e.due)
   // «с даты» только для окна из нескольких дней, у однодневного события просто «до»
@@ -77,12 +80,13 @@ export function badge(e: EvItem): Badge {
   return { big: `${n} дн`, small, tone: n <= 3 ? 'warn' : notOpen ? 'info' : '' }
 }
 
-export const SECTIONS = ['Просрочено', 'Сегодня', 'Завтра', 'Ближайшие 7 дней', 'Позже', 'Без срока', 'Готово']
+export const SECTIONS = ['Просрочено', 'Сегодня', 'Завтра', 'Ближайшие 7 дней', 'Позже', 'Без срока', 'Ждут оценки', 'Готово']
 /** Разделы с этого номера свёрнуты по умолчанию: только «Готово». Всё остальное видно сразу. */
-export const FIRST_COLLAPSED = 6
+export const FIRST_COLLAPSED = 7
 
 export function section(e: EvItem): number {
-  if (e.state !== 'open') return 6
+  if (e.state === 'wait') return 6
+  if (e.state !== 'open') return 7
   if (!e.due) return 5
   const n = daysFromToday(e.due)
   return n < 0 ? 0 : n === 0 ? 1 : n === 1 ? 2 : n <= 7 ? 3 : 4

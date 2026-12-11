@@ -1,3 +1,5 @@
+from datetime import datetime, timedelta, timezone
+
 from fastapi import APIRouter, Depends, HTTPException
 from sqlalchemy import delete, func, select
 from sqlalchemy.orm import Session
@@ -5,7 +7,7 @@ from sqlalchemy.orm import Session
 from .. import push
 from ..db import get_db
 from ..models import NotifPrefs, PushSub, User
-from ..schemas import EndpointIn, PrefsIn, PrefsOut, PushSubIn
+from ..schemas import EndpointIn, MuteIn, PrefsIn, PrefsOut, PushSubIn
 from ..security import current_user
 
 router = APIRouter(prefix="/api", tags=["notify"])
@@ -53,7 +55,7 @@ def push_test(db: Session = Depends(get_db), user: User = Depends(current_user))
 def get_prefs(db: Session = Depends(get_db), user: User = Depends(current_user)):
     p = db.get(NotifPrefs, user.id)
     base = PrefsIn() if not p else PrefsIn.model_validate(p, from_attributes=True)
-    return PrefsOut(**base.model_dump(), devices=_devices(db, user))
+    return PrefsOut(**base.model_dump(), devices=_devices(db, user), mute_until=p.mute_until if p else None)
 
 
 @router.put("/notify/prefs", response_model=PrefsOut)
@@ -63,4 +65,14 @@ def put_prefs(b: PrefsIn, db: Session = Depends(get_db), user: User = Depends(cu
         setattr(p, k, v)
     db.add(p)
     db.commit()
-    return PrefsOut(**b.model_dump(), devices=_devices(db, user))
+    return PrefsOut(**b.model_dump(), devices=_devices(db, user), mute_until=p.mute_until)
+
+
+@router.post("/notify/mute")
+def mute(b: MuteIn, db: Session = Depends(get_db), user: User = Depends(current_user)):
+    p = db.get(NotifPrefs, user.id) or NotifPrefs(user_id=user.id)
+    now = datetime.now(timezone.utc).replace(tzinfo=None)
+    p.mute_until = now + timedelta(hours=b.hours) if b.hours else None
+    db.add(p)
+    db.commit()
+    return {"mute_until": p.mute_until}

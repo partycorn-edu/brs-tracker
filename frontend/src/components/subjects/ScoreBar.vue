@@ -38,8 +38,8 @@ const ticks = computed(() =>
 .sb { position: relative; padding-top: 1.5rem; width: 100%; }
 .track { display: flex; height: 1.6rem; border-radius: .8rem; overflow: hidden; background: var(--surface-3); }
 .track i { display: block; height: 100%; }
-.track i + i { box-shadow: inset 1px 0 #0008; }
-.tick { position: absolute; top: 1.1rem; bottom: -.25rem; width: 2px; margin-left: -1px; background: #fff; border-radius: 1px; }
+.track i + i { box-shadow: inset 1px 0 var(--surface); }
+.tick { position: absolute; top: 1.1rem; bottom: -.25rem; width: 2px; margin-left: -1px; background: var(--fg); border-radius: 1px; }
 .tick span { position: absolute; bottom: 100%; left: 50%; transform: translateX(-50%); font-size: .75rem; font-weight: 700; margin-bottom: .1rem; white-space: nowrap; }
 .mini { padding-top: 0; }
 .mini .track { height: .5rem; border-radius: .25rem; }

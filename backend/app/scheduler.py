@@ -26,6 +26,8 @@ def tick(now_utc: datetime | None = None, send=push.send) -> int:
             subs = db.scalars(select(PushSub).where(PushSub.user_id == prefs.user_id)).all()
             if not subs:
                 continue
+            if prefs.mute_until and prefs.mute_until > now_utc.astimezone(timezone.utc).replace(tzinfo=None):
+                continue
             try:
                 tz = ZoneInfo(prefs.tz)
             except Exception:
@@ -44,6 +46,19 @@ def tick(now_utc: datetime | None = None, send=push.send) -> int:
                 msg = build_digest(items, now.date(), prefs.big_lead)
                 if msg:
                     sent += send(db, subs, msg[0], msg[1], tag="digest")
+                week = sum(1 for i in items if 0 < (i.due - now.date()).days <= 7)
+                wkey = "overload:{}-{}".format(*now.isocalendar()[:2])
+                if prefs.overload and week >= 4 and not seen(wkey):
+                    mark(wkey)
+                    sent += send(db, subs, "Впереди завал", f"Сроков за неделю: {week}. Начни что-то заранее.", tag="overload")
+                for k in rows(Km):
+                    if not prefs.wait_days or k.status != "wait" or not k.wait_since:
+                        continue
+                    n = (now.date() - k.wait_since).days
+                    skey = f"stale:{k.id}:{n // prefs.wait_days}"
+                    if n >= prefs.wait_days and not seen(skey):
+                        mark(skey)
+                        sent += send(db, subs, "Оценка зависла", f"{k.title}: ждёт уже {n} дн. Стоит уточнить.", tag=f"stale-{k.id}")
 
             if prefs.evening:
                 eh, em = map(int, prefs.evening_time.split(":"))

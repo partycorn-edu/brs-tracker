@@ -28,7 +28,7 @@ const toGoal = computed(() => {
     <template v-if="entry">
       <div class="meta"><span class="chip">{{ entry.subject.kind }}</span><span class="chip">Цель: {{ GOAL_LABEL[entry.subject.goal] }}</span></div>
       <p class="status" :class="entry.stats.tone">{{ entry.stats.text }}</p>
-      <div class="head"><span class="muted">БРС</span><b>{{ r2(entry.stats.now) }} <small>из {{ TOTAL }}</small></b></div>
+      <div class="head"><span class="muted">БРС</span><b>{{ r2(entry.stats.now) }} <small>из {{ TOTAL }}<template v-if="entry.stats.expected"> (с проверкой будет {{ r2(entry.stats.now + entry.stats.expected) }})</template></small></b></div>
       <ScoreBar :subject="entry.subject" :stats="entry.stats" />
       <ScoreLegend :stats="entry.stats" />
       <div class="cards">

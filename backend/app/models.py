@@ -1,6 +1,6 @@
 from datetime import date, datetime
 
-from sqlalchemy import ForeignKey, String, func
+from sqlalchemy import ForeignKey, String, Text, func
 from sqlalchemy.orm import Mapped, mapped_column
 
 from .db import Base
@@ -15,6 +15,13 @@ class User(Base):
     salt: Mapped[str] = mapped_column(String(32))
     pw_hash: Mapped[str] = mapped_column(String(256))
     seen_version: Mapped[str] = mapped_column(String(16), default="", server_default="")  # последняя просмотренная версия «Что нового»
+
+
+    role: Mapped[str] = mapped_column(String(8), default="user", server_default="user")  # user, admin, owner
+    last_seen: Mapped[datetime | None] = mapped_column(default=None)
+
+
+    party: Mapped[str] = mapped_column(Text, default="", server_default="")  # достижения, JSON
 
 
 class AuthSession(Base):
@@ -35,6 +42,8 @@ class Subject(Base):
     ach: Mapped[float] = mapped_column(default=0)  # достижения
     exam: Mapped[float | None] = mapped_column(default=None)  # семестровый контроль
     exam_bonus: Mapped[float] = mapped_column(default=0)  # дополнительно
+    need_all: Mapped[bool] = mapped_column(default=False, server_default="0")
+    color: Mapped[str] = mapped_column(String(7), default="", server_default="")
 
 
 class Km(Base):
@@ -53,6 +62,7 @@ class Km(Base):
     status: Mapped[str] = mapped_column(String(8), default="open")  # open, done, missed
     counts: Mapped[bool] = mapped_column(default=True)  # учитывать в допуске 75%
     pos: Mapped[int] = mapped_column(default=0)
+    wait_since: Mapped[date | None] = mapped_column(default=None)  # с какого дня ждёт оценку
     prep: Mapped[str] = mapped_column(String(8), default="auto", server_default="normal")  # auto, normal, big, class
     lead: Mapped[int | None] = mapped_column(default=None)  # для big: за сколько дней начать
 
@@ -100,6 +110,13 @@ class NotifPrefs(Base):
     evening_time: Mapped[str] = mapped_column(String(5), default="20:00", server_default="20:00")
 
 
+    wait_days: Mapped[int] = mapped_column(default=14, server_default="14")
+    overload: Mapped[bool] = mapped_column(default=True, server_default="1")
+
+
+    mute_until: Mapped[datetime | None] = mapped_column(default=None)  # UTC
+
+
 class NotifLog(Base):
     """Что уже отправлено, чтобы не слать дважды."""
     __tablename__ = "notif_log"
@@ -114,3 +131,19 @@ class Secret(Base):
     __tablename__ = "secrets"
     key: Mapped[str] = mapped_column(String(50), primary_key=True)
     value: Mapped[str] = mapped_column(String(2000))
+
+
+class News(Base):
+    """Объявление создателя для всех."""
+    __tablename__ = "news"
+    id: Mapped[int] = mapped_column(primary_key=True)
+    title: Mapped[str] = mapped_column(String(100))
+    body: Mapped[str] = mapped_column(String(1000), default="")
+    created_at: Mapped[datetime] = mapped_column(server_default=func.now())
+
+
+class NewsHidden(Base):
+    """Кто какое объявление закрыл."""
+    __tablename__ = "news_hidden"
+    user_id: Mapped[int] = mapped_column(ForeignKey("users.id", **CASCADE), primary_key=True)
+    news_id: Mapped[int] = mapped_column(ForeignKey("news.id", **CASCADE), primary_key=True)

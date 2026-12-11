@@ -41,15 +41,15 @@ const toggleStar = () => data.saveTask({ ...taskBody(p.task), star: !p.task.star
 </template>
 
 <style scoped>
-.task { display: flex; align-items: center; gap: .9rem; background: #232326; border-radius: .5rem; padding: .8rem .9rem; margin-bottom: .15rem; }
-.check { width: 1.55rem; height: 1.55rem; border-radius: 50%; border: 2px solid #8e8e93; flex: none; display: grid; place-items: center; color: #0b1b3a; }
-.done .check { background: #9ec1ff; border-color: #9ec1ff; }
+.task { display: flex; align-items: center; gap: .9rem; background: var(--surface); border-radius: .5rem; padding: .8rem .9rem; margin-bottom: .15rem; }
+.check { width: 1.55rem; height: 1.55rem; border-radius: 50%; border: 2px solid var(--muted); flex: none; display: grid; place-items: center; color: var(--on-primary); }
+.done .check { background: var(--primary); border-color: var(--primary); }
 .body { flex: 1; min-width: 0; }
 .body b { display: block; font-weight: 500; }
 .done .body { opacity: .5; } .done .body b { text-decoration: line-through; }
 small { display: flex; flex-wrap: wrap; align-items: center; gap: .2rem .7rem; margin-top: .15rem; }
 .due { display: inline-flex; align-items: center; gap: .2rem; }
-.due.bad { color: var(--danger); } .due.today { color: #9ec1ff; }
+.due.bad { color: var(--danger); } .due.today { color: var(--primary); }
 .star { color: var(--muted); padding: .2rem; }
-.star.on { color: #9ec1ff; } .star.on :deep(svg) { fill: currentColor; }
+.star.on { color: var(--primary); } .star.on :deep(svg) { fill: currentColor; }
 </style>

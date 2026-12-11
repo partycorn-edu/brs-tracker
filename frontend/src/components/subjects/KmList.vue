@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { CircleCheck, CircleX, Circle, Flag, GripVertical, CalendarRange, Plus } from 'lucide-vue-next'
+import { CircleCheck, CircleX, Circle, Flag, GripVertical, CalendarRange, Plus, Hourglass } from 'lucide-vue-next'
 import { ref } from 'vue'
 import { fmtRange, fmtShort } from '@/lib/dates'
 import type { Km } from '@/types'
@@ -42,17 +42,19 @@ function drag(e: PointerEvent, id: number) {
       <span class="grip nodrag" @pointerdown.prevent="drag($event, k.id)" @click.stop><GripVertical :size="18" /></span>
       <CircleCheck v-if="k.status === 'done'" :size="20" class="ok" />
       <CircleX v-else-if="k.status === 'missed'" :size="20" class="bad" />
+      <Hourglass v-else-if="k.status === 'wait'" :size="20" style="color: var(--primary)" />
       <Circle v-else :size="20" class="muted" />
       <div class="txt">
         <span class="lb">{{ k.title }}</span>
         <div class="chips">
           <span v-if="k.window_start || k.window_end" class="chip"><CalendarRange :size="12" />{{ fmtRange(k.window_start, k.window_end) }}</span>
           <span v-if="k.deadline" class="chip warn"><Flag :size="12" />{{ fmtShort(k.deadline) }}</span>
+          <span v-if="k.status === 'wait'" class="chip">ждёт оценки</span>
           <span v-if="!k.counts" class="chip">вне допуска</span>
         </div>
       </div>
       <div class="pts">
-        <b :class="{ bad: k.got !== null && k.got < k.min_points }">{{ k.got ?? '–' }}/{{ k.max_points }}</b>
+        <b :class="{ bad: k.status !== 'wait' && k.got !== null && k.got < k.min_points }">{{ k.status === 'wait' && k.got !== null ? '≈' : '' }}{{ k.got ?? '–' }}/{{ k.max_points }}</b>
         <small>мин. {{ k.min_points }}</small>
       </div>
     </div>
@@ -62,7 +64,7 @@ function drag(e: PointerEvent, id: number) {
 
 <style scoped>
 .grip { touch-action: none; color: var(--muted); padding: .4rem .1rem; cursor: grab; display: grid; }
-.km.moving { background: var(--surface-3); box-shadow: 0 6px 18px #000a; z-index: 2; }
+.km.moving { background: var(--surface-3); box-shadow: 0 6px 18px var(--shadow); z-index: 2; }
 .chips { display: flex; flex-wrap: wrap; gap: .3rem; margin-top: .25rem; }
 .pts { text-align: right; } .pts b { display: block; }
 .add { width: 100%; justify-content: center; color: var(--primary); font-weight: 600; }

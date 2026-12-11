@@ -63,11 +63,11 @@ function chooseSort() {
 </template>
 
 <style scoped>
-.title { font-size: 1.9rem; color: #9ec1ff; margin-bottom: .6rem; }
-.sortbar { display: flex; align-items: center; gap: .4rem; color: #9ec1ff; margin-bottom: 1rem; padding: .3rem 0; }
+.title { font-size: 1.9rem; color: var(--primary); margin-bottom: .6rem; }
+.sortbar { display: flex; align-items: center; gap: .4rem; color: var(--primary); margin-bottom: 1rem; padding: .3rem 0; }
 .bucket { margin: 1rem 0 .4rem .3rem; font-size: .78rem; color: var(--muted); text-transform: uppercase; }
-.fin { display: flex; align-items: center; gap: .3rem; color: #9ec1ff; padding: 1rem .2rem; font-weight: 600; }
+.fin { display: flex; align-items: center; gap: .3rem; color: var(--primary); padding: 1rem .2rem; font-weight: 600; }
 .empty { text-align: center; padding: 2rem 0; }
-.fab { position: fixed; bottom: calc(var(--nav-h) + 1rem); right: max(1rem, calc(50% - 15rem)); width: 3.7rem; height: 3.7rem; border-radius: 50%; background: #9ec1ff; color: #0b1b3a; display: grid; place-items: center; box-shadow: 0 6px 18px #000a; z-index: 15; }
+.fab { position: fixed; bottom: calc(var(--nav-h) + 1rem); right: max(1rem, calc(50% - 15rem)); width: 3.7rem; height: 3.7rem; border-radius: 50%; background: var(--primary); color: var(--on-primary); display: grid; place-items: center; box-shadow: 0 6px 18px var(--shadow); z-index: 15; }
 .fab:active { transform: scale(.94); }
 </style>

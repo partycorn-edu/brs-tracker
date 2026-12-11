@@ -18,11 +18,11 @@ class Item:
 
 
 def _ok(k) -> bool:
-    return k.got is not None and k.got >= k.min_points
+    return k.status != "wait" and k.got is not None and k.got >= k.min_points
 
 
 def _failed(k) -> bool:
-    return k.status == "missed" or (k.got is not None and not _ok(k))
+    return k.status == "missed" or (k.status != "wait" and k.got is not None and not _ok(k))
 
 
 def secured_ids(subjects, kms) -> set[int]:
@@ -33,9 +33,10 @@ def secured_ids(subjects, kms) -> set[int]:
         w = [k for k in ks if k.counts]
         passed = sum(1 for k in w if k.status == "done" and not _failed(k))
         need = math.ceil(len(w) * WORK - 1e-9)
-        base = s.att + s.ach + sum(k.got or 0 for k in ks if _ok(k))
+        total = s.att + s.ach + (s.exam or 0) + s.exam_bonus + sum(k.got or 0 for k in ks if _ok(k))
         thr = THR["4" if s.goal == "45" else "3" if s.goal == "z" else s.goal]
-        if passed >= need and base >= thr:
+        pending = any(k.status == "wait" or k.status == "open" and k.got is None for k in ks)
+        if passed >= need and round(total, 2) >= thr and not (s.need_all and pending):
             out.add(s.id)
     return out
 

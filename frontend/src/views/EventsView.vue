@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { ChevronDown, ChevronLeft, ChevronRight, Flag, SlidersHorizontal, X } from 'lucide-vue-next'
 import { computed, reactive, ref } from 'vue'
+import CrowdCard from '@/components/events/CrowdCard.vue'
 import EventCard from '@/components/events/EventCard.vue'
 import { addDays, fmtRel, fmtShort, today } from '@/lib/dates'
 import { badge, buildItems, FIRST_COLLAPSED, section, SECTIONS, touches, type EvItem } from '@/lib/events'
@@ -92,9 +93,10 @@ function open(e: EvItem) {
       </button>
     </div>
 
+    <CrowdCard v-if="!day" />
     <template v-if="day">
       <div class="sel"><b>{{ fmtRel(day) }}</b><button @click="day = null"><X :size="16" />сбросить</button></div>
-      <EventCard v-for="e in dayItems" :key="e.key" :item="e" :flags="prefs.flags" show-subject @open="open(e)" />
+      <EventCard v-for="e in dayItems" :key="e.key" :item="e" :day="day" :flags="prefs.flags" show-subject @open="open(e)" />
       <p v-if="!dayItems.length" class="muted empty">В этот день ничего нет.</p>
     </template>
 
@@ -132,21 +134,21 @@ function open(e: EvItem) {
 .strip { display: grid; grid-template-columns: repeat(7, 1fr); gap: .3rem; margin-bottom: .7rem; }
 .kinds { display: flex; gap: .3rem; padding: .25rem; background: var(--surface-2); border-radius: .8rem; margin-bottom: .6rem; }
 .kinds button { flex: 1; padding: .4rem; border-radius: .6rem; color: var(--muted); font-weight: 600; font-size: .85rem; }
-.kinds button.on { background: var(--primary); color: #fff; }
+.kinds button.on { background: var(--primary); color: var(--on-primary); }
 .day { min-width: 0; display: flex; flex-direction: column; align-items: center; gap: .05rem; padding: .35rem 0 .3rem; border-radius: .8rem; background: var(--surface); border: 1px solid var(--line); }
 .day small { text-transform: uppercase; font-size: .62rem; } .day b { font-size: 1.05rem; }
-.day.we small { color: #7b8190; }
+.day.we small { color: var(--muted); opacity: .75; }
 .day.today { border-color: var(--primary); }
 .day.past { opacity: .45; } .day.past b { color: var(--muted); }
 .day.past.on { opacity: 1; background: var(--surface-3); border-color: var(--line); }
-.day.on { background: var(--primary); border-color: var(--primary); } .day.on small { color: #fff; }
+.day.on { background: var(--primary); border-color: var(--primary); } .day.on small, .day.on b { color: var(--on-primary); opacity: 1; }
 .dots { display: flex; gap: 2px; height: .4rem; } .dots i { width: .35rem; height: .35rem; border-radius: 50%; }
 .chips { display: flex; gap: .4rem; overflow-x: auto; margin: 0 -1rem .6rem; padding: 0 1rem .2rem; scrollbar-width: none; }
 .chips::-webkit-scrollbar { display: none; }
 .chips .chip { flex: none; padding: .35rem .75rem; font-size: .82rem; max-width: 11rem; overflow: hidden; text-overflow: ellipsis; border: 1px solid transparent; }
 .chips .chip span { overflow: hidden; text-overflow: ellipsis; }
 .chips .chip i { width: .55rem; height: .55rem; border-radius: 50%; flex: none; }
-.chips .chip.on { background: var(--primary); color: #fff; }
+.chips .chip.on { background: var(--primary); color: var(--on-primary); }
 .sec { display: flex; align-items: center; gap: .35rem; width: 100%; padding: .55rem .2rem; font-size: .78rem; font-weight: 700; color: var(--muted); text-transform: uppercase; letter-spacing: .03em; }
 .cnt { margin-left: auto; background: var(--surface-3); border-radius: 99px; padding: 0 .5rem; font-size: .72rem; }
 .grp { text-transform: none; letter-spacing: 0; font-size: .92rem; color: var(--fg); background: var(--surface); border: 1px solid var(--line); border-radius: .8rem; padding: .6rem .7rem; margin-bottom: .4rem; }

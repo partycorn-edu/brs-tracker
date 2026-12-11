@@ -3,6 +3,11 @@ import { Bell, Check, ChevronRight, Download, KeyRound, LogOut, Sparkles, Triang
 import { computed } from 'vue'
 import BottomSheet from '@/components/ui/BottomSheet.vue'
 import FormGroup from '@/components/ui/FormGroup.vue'
+import ColorPick from '@/components/ui/ColorPick.vue'
+import Segmented from '@/components/ui/Segmented.vue'
+import ToggleRow from '@/components/ui/ToggleRow.vue'
+import { appPrefs } from '@/stores/appPrefs'
+import { canVibrate } from '@/lib/haptics'
 import { install, installProblem, isIos, pwa } from '@/lib/pwa'
 import { useAuth } from '@/stores/auth'
 import { useData } from '@/stores/data'
@@ -35,10 +40,18 @@ async function reset() {
       <div v-if="pwa.installed" class="row"><Check :size="18" class="ok" /><span class="lb">Приложение установлено</span></div>
       <button v-else-if="pwa.event" class="row tap" style="width: 100%" @click="install"><Download :size="18" class="muted" /><span class="lb">Установить приложение</span></button>
     </FormGroup>
+    <FormGroup title="Тема"><Segmented v-model="appPrefs.theme" :options="[{ value: 'dark', label: 'Тёмная' }, { value: 'light', label: 'Светлая' }, { value: 'system', label: 'Системная' }]" /></FormGroup>
+    <FormGroup title="Акцентный цвет"><ColorPick v-model="appPrefs.accent" /></FormGroup>
+    <FormGroup v-if="canVibrate" title="Отклик"><ToggleRow v-model="appPrefs.vibro" label="Вибрация" /></FormGroup>
+    <FormGroup title="Экспериментальные функции">
+      <ToggleRow v-model="appPrefs.now" label="Что делать сейчас" hint="самая срочная работа над дисциплинами" />
+    </FormGroup>
+    <button class="btn block" style="margin-top: 1rem" @click="ui.open('wrapped')">Итоги семестра</button>
+    <button class="btn block" style="margin-top: .6rem" @click="ui.open('awards')">Достижения</button>
     <FormGroup :title="`Аккаунт: ${auth.user?.login}`">
       <button class="row tap" style="width: 100%" @click="ui.open('whatsNew')"><Sparkles :size="18" class="muted" /><span class="lb">Что нового</span><ChevronRight :size="18" class="muted" style="margin-left: auto" /></button>
       <button class="row tap" style="width: 100%" @click="ui.open('password')"><KeyRound :size="18" class="muted" /><span class="lb">Сменить пароль</span><ChevronRight :size="18" class="muted" style="margin-left: auto" /></button>
-      <button v-if="auth.user?.admin" class="row tap" style="width: 100%" @click="ui.open('users')"><Users :size="18" class="muted" /><span class="lb">Пользователи</span><ChevronRight :size="18" class="muted" style="margin-left: auto" /></button>
+      <button v-if="auth.user?.admin" class="row tap" style="width: 100%" @click="ui.open('users')"><Users :size="18" class="muted" /><span class="lb">Админка</span><ChevronRight :size="18" class="muted" style="margin-left: auto" /></button>
       <button class="row tap" style="width: 100%" @click="logout"><LogOut :size="18" class="muted" /><span class="lb">Выйти</span></button>
     </FormGroup>
     <details class="danger-zone">

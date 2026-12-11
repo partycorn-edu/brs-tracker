@@ -2,7 +2,7 @@ import { defineStore } from 'pinia'
 import { ref } from 'vue'
 
 export type Tab = 'subjects' | 'tasks' | 'events'
-export type SheetName = 'subject' | 'subjectForm' | 'kmForm' | 'taskForm' | 'picker' | 'settings' | 'eventsSettings' | 'notify' | 'whatsNew' | 'password' | 'users'
+export type SheetName = 'subject' | 'subjectForm' | 'kmForm' | 'taskForm' | 'picker' | 'settings' | 'eventsSettings' | 'notify' | 'whatsNew' | 'password' | 'users' | 'wrapped' | 'awards'
 export interface Sheet { id: number; name: SheetName; props: Record<string, any> }
 
 /** Состояние интерфейса: вкладка, стопка шторок, уведомление. */
@@ -10,6 +10,8 @@ export const useUi = defineStore('ui', () => {
   const tab = ref<Tab>('subjects')
   const stack = ref<Sheet[]>([])
   const toastMsg = ref('')
+  const awards = ref<{ icon: string; name: string; how: string }[]>([]) // очередь на показ
+  const celebrate = (list: typeof awards.value) => { awards.value.push(...list) }
   let seq = 0
   let skip = 0
   let timer = 0
@@ -41,5 +43,5 @@ export const useUi = defineStore('ui', () => {
     clearTimeout(timer)
     timer = window.setTimeout(() => (toastMsg.value = ''), 3000)
   }
-  return { tab, stack, toastMsg, open, replace, close, toast }
+  return { tab, stack, toastMsg, awards, celebrate, open, replace, close, toast }
 })

@@ -3,13 +3,16 @@ import { CircleCheck, Clock, Flame } from 'lucide-vue-next'
 import { computed } from 'vue'
 import { GOAL_LABEL, TOTAL } from '@/config'
 import { r2, type Stats } from '@/lib/calc'
-import { daysFromToday, fmtShort } from '@/lib/dates'
+import { daysFromToday, fmtDue } from '@/lib/dates'
+import { subjectColor } from '@/lib/events'
+import { useData } from '@/stores/data'
 import { useUi } from '@/stores/ui'
 import type { Subject } from '@/types'
 import ScoreBar from './ScoreBar.vue'
 
 const p = defineProps<{ subject: Subject; stats: Stats }>()
 const ui = useUi()
+const data = useData()
 const dueTone = computed(() => {
   if (!p.stats.due) return ''
   const n = daysFromToday(p.stats.due)
@@ -18,25 +21,28 @@ const dueTone = computed(() => {
 </script>
 
 <template>
-  <button class="tile" :class="[stats.secured ? 'secured' : stats.hot ? 'hot' : '']" @click="ui.open('subject', { id: subject.id })">
+  <button class="tile" :style="{ '--c': subjectColor(data.subjects, subject.id) }" :class="{ secured: stats.secured }" @click="ui.open('subject', { id: subject.id })">
     <div class="top">
       <span class="chip">{{ subject.kind }}</span>
       <CircleCheck v-if="stats.secured" :size="20" class="ok" />
-      <Flame v-else-if="stats.hot" :size="20" class="bad" />
+      <Flame v-else-if="stats.hot || stats.tone === 'bad'" :size="20" class="bad" />
     </div>
     <h3>{{ subject.name }}</h3>
     <div class="bottom">
-      <span v-if="stats.due && !stats.secured" class="chip" :class="dueTone"><Clock :size="12" />{{ fmtShort(stats.due) }}</span>
+      <span v-if="stats.due && !stats.secured" class="chip" :class="dueTone"><Clock :size="12" />{{ fmtDue(stats.due) }}</span>
+      <span v-else-if="stats.examLeft" class="chip warn">{{ stats.examLeft }}</span>
       <span v-else class="chip" :class="{ ok: stats.secured }">{{ stats.secured ? 'Закрыта' : 'Сроков нет' }}</span>
       <ScoreBar mini :subject="subject" :stats="stats" />
       <div class="nums"><b>{{ r2(stats.now) }}</b><small> из {{ TOTAL }} · цель {{ GOAL_LABEL[subject.goal] }}</small></div>
+      <small v-if="stats.expected">с проверкой будет {{ r2(stats.now + stats.expected) }}</small>
     </div>
   </button>
 </template>
 
 <style scoped>
-.tile { display: flex; flex-direction: column; gap: .5rem; min-height: 10.5rem; padding: .9rem; text-align: left; background: var(--surface); border: 1px solid var(--line); border-radius: 1.2rem; transition: transform .1s; }
-.tile.hot { border-color: #ff5d6366; }
+.tile { display: flex; flex-direction: column; gap: .5rem; min-height: 10.5rem; padding: .9rem; text-align: left; background: color-mix(in srgb, var(--c) var(--tint), var(--surface)); border: 1px solid color-mix(in srgb, var(--c) 24%, var(--surface)); border-radius: 1.2rem; transition: transform .1s; }
+.top > .chip { background: color-mix(in srgb, var(--c) 22%, var(--surface)); color: color-mix(in srgb, var(--c) 45%, var(--fg)); font-weight: 700; }
+.bottom > .chip:not(.warn, .bad, .ok) { background: var(--surface); }
 .tile.secured { opacity: .65; }
 .top { display: flex; align-items: center; justify-content: space-between; }
 h3 { font-size: 1rem; line-height: 1.25; flex: 1; display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }

@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import ColorPick from '@/components/ui/ColorPick.vue'
+import ToggleRow from '@/components/ui/ToggleRow.vue'
 import { reactive, ref, watch } from 'vue'
 import BottomSheet from '@/components/ui/BottomSheet.vue'
 import DoneButton from '@/components/ui/DoneButton.vue'
@@ -16,8 +18,8 @@ const data = useData()
 const ui = useUi()
 const old = data.subjects.find((s) => s.id === p.id)
 const form = reactive<SubjectIn>(
-  old ? { name: old.name, kind: old.kind, goal: old.goal, att: old.att, ach: old.ach, exam: old.exam, exam_bonus: old.exam_bonus }
-    : { name: '', kind: 'ЭКЗ', goal: '4', att: CFG.att, ach: 0, exam: null, exam_bonus: 0 },
+  old ? { name: old.name, kind: old.kind, goal: old.goal, att: old.att, ach: old.ach, exam: old.exam, exam_bonus: old.exam_bonus, need_all: old.need_all, color: old.color ?? '' }
+    : { name: '', kind: 'ЭКЗ', goal: '4', att: CFG.att, ach: 0, exam: null, exam_bonus: 0, need_all: false, color: '' },
 )
 const kinds = [{ value: 'ЭКЗ', label: 'Экзамен' }, { value: 'ЗД', label: 'Зачёт с оценкой' }, { value: 'ЗАЧ', label: 'Зачёт' }]
 const goals = () => form.kind === 'ЗАЧ' ? [{ value: 'z', label: 'Зачтено' }] : [{ value: '3', label: '3' }, { value: '4', label: '4' }, { value: '5', label: '5' }, { value: '45', label: '4 или 5' }]
@@ -49,6 +51,8 @@ async function remove() {
     <template #right><DoneButton :busy="busy" @click="save" /></template>
     <TitleInput v-model="form.name" placeholder="Название дисциплины" />
     <FormGroup title="Форма контроля"><Segmented v-model="form.kind" :options="kinds" /></FormGroup>
+    <FormGroup><ToggleRow v-model="form.need_all" label="Сдавать все КМ" hint="не закрывать, пока есть несданные" /></FormGroup>
+    <FormGroup title="Цвет"><ColorPick v-model="form.color" /></FormGroup>
     <FormGroup title="Цель"><Segmented v-model="form.goal" :options="goals()" /></FormGroup>
     <FormGroup title="Набранные баллы">
       <NumberField v-model="form.att" label="Посещения" :suffix="`из ${CFG.att}`" />

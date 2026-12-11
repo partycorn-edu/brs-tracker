@@ -1,3 +1,5 @@
+from datetime import date
+
 from fastapi import APIRouter, Depends, HTTPException
 from sqlalchemy import delete, select
 from sqlalchemy.orm import Session
@@ -76,6 +78,7 @@ def km_create(b: KmIn, db: Session = Depends(get_db), user: User = Depends(curre
     owned(db, Subject, b.subject_id, user)
     obj = Km(user_id=user.id, **b.model_dump())
     db.add(obj)
+    obj.wait_since = (obj.wait_since or date.today()) if b.status == "wait" else None
     db.commit()
     return obj
 
@@ -85,6 +88,7 @@ def km_update(obj_id: int, b: KmIn, db: Session = Depends(get_db), user: User = 
     obj = owned(db, Km, obj_id, user)
     owned(db, Subject, b.subject_id, user)
     apply(obj, b)
+    obj.wait_since = (obj.wait_since or date.today()) if b.status == "wait" else None
     db.commit()
     return obj
 
