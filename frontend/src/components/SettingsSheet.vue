@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { Bell, Check, ChevronRight, Download, KeyRound, LogOut, Sparkles, TriangleAlert, Users } from 'lucide-vue-next'
+import { Bell, Check, ChevronRight, Download, KeyRound, LogOut, RefreshCw, Sparkles, TriangleAlert, Users } from 'lucide-vue-next'
 import { computed } from 'vue'
 import BottomSheet from '@/components/ui/BottomSheet.vue'
 import FormGroup from '@/components/ui/FormGroup.vue'
@@ -37,6 +37,7 @@ async function reset() {
     <template #right><button class="tx" @click="ui.close()">Готово</button></template>
     <FormGroup title="Приложение" :hint="installHint">
       <button class="row tap" style="width: 100%" @click="ui.open('notify')"><Bell :size="18" class="muted" /><span class="lb">Уведомления</span><ChevronRight :size="18" class="muted" style="margin-left: auto" /></button>
+      <button class="row tap" style="width: 100%" @click="ui.open('pulse')"><RefreshCw :size="18" class="muted" /><span class="lb">Пульс МИРЭА</span><ChevronRight :size="18" class="muted" style="margin-left: auto" /></button>
       <div v-if="pwa.installed" class="row"><Check :size="18" class="ok" /><span class="lb">Приложение установлено</span></div>
       <button v-else-if="pwa.event" class="row tap" style="width: 100%" @click="install"><Download :size="18" class="muted" /><span class="lb">Установить приложение</span></button>
     </FormGroup>

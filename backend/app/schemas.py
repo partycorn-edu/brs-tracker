@@ -70,6 +70,9 @@ class SubjectIn(BaseModel):
 
 class SubjectOut(SubjectIn, ORM):
     id: int
+    pulse_id: str = ""  # связана с Пульсом МИРЭА
+    pulse_ctl: float | None = None  # текущий контроль по Пульсу
+    pulse_url: str = ""  # курс СДО
 
 
 class KmIn(BaseModel):
@@ -91,6 +94,11 @@ class KmIn(BaseModel):
 
 class KmOut(KmIn, ORM):
     id: int
+    pulse_id: str = ""  # связана с Пульсом МИРЭА
+    pulse_url: str = ""  # страница работы в СДО
+    grader: str = ""  # кто проверил
+    checked_at: datetime | None = None  # когда проверил
+    feedback: str = ""  # комментарий проверяющего
 
     @computed_field
     @property
@@ -178,3 +186,47 @@ class ActIn(BaseModel):
     id: int
     action: Literal["done", "snooze"]
     src: Literal["ask", "remind"] = "ask"
+
+
+class PulseLoginIn(BaseModel):
+    """Вход в Пульс МИРЭА: сначала логин и пароль, потом код с почты."""
+    login: str = Field(min_length=3, max_length=64)
+    password: str = Field("", max_length=128)
+    code: str = Field("", max_length=32)
+
+
+class PulsePrefsIn(BaseModel):
+    auto: bool = True
+    scores: bool = True
+    push_changes: bool = True
+    every_min: int = Field(60, ge=15, le=1440)
+
+
+class PulseDisciplineOut(BaseModel):
+    """Дисциплина Пульса из последней синхронизации и что с ней делать."""
+    id: str
+    name: str
+    kms: int = 0  # сколько работ СДО нашёл Пульс
+    ctl: float = 0  # текущий контроль
+    url: str = ""  # курс СДО
+    link: str = "auto"  # auto, skip или id своей дисциплины строкой
+
+
+class PulseLinkIn(BaseModel):
+    id: str = Field(min_length=1, max_length=64)  # дисциплина Пульса
+    link: str = Field(max_length=32)  # auto, skip или id своей дисциплины
+
+
+class PulseOut(BaseModel):
+    status: str = "off"  # off, code, ok, error
+    need_code: bool = False
+    login: str = ""
+    message: str = ""
+    auto: bool = True
+    scores: bool = True
+    push_changes: bool = True
+    every_min: int = 60
+    last_sync: datetime | None = None
+    subjects: int = 0  # сколько дисциплин связано
+    kms: int = 0  # сколько КМ связано
+    disciplines: list[PulseDisciplineOut] = []  # что видел Пульс в прошлый раз

@@ -5,6 +5,7 @@ import CrowdCard from '@/components/events/CrowdCard.vue'
 import EventCard from '@/components/events/EventCard.vue'
 import { addDays, fmtRel, fmtShort, today } from '@/lib/dates'
 import { badge, buildItems, FIRST_COLLAPSED, section, SECTIONS, touches, type EvItem } from '@/lib/events'
+import { abbr } from '@/lib/names'
 import { useData } from '@/stores/data'
 import { evPrefs as prefs } from '@/stores/evPrefs'
 import { useUi } from '@/stores/ui'
@@ -17,7 +18,7 @@ const openState = reactive<Record<string, boolean>>({})
 
 const all = computed(() => buildItems(data.subjects, data.kms, data.tasks, { ...prefs, subject: null }))
 const items = computed(() => all.value.filter((e) => prefs.subject === null || e.subjectId === prefs.subject))
-const subjectChips = computed(() => data.statsList.map((e) => ({ id: e.subject.id, name: e.subject.name, color: all.value.find((i) => i.subjectId === e.subject.id)?.color ?? '#6b7280' })))
+const subjectChips = computed(() => data.statsList.map((e) => ({ id: e.subject.id, name: abbr(e.subject.name), color: all.value.find((i) => i.subjectId === e.subject.id)?.color ?? '#6b7280' })))
 
 // неделя с понедельника по воскресенье, листается стрелками и свайпом
 const week = ref(0) // смещение в неделях от текущей
@@ -88,7 +89,7 @@ const sections = computed(() =>
 )
 // по дисциплинам: порядок важности, в свёрнутой строке виден ближайший срок и флажок
 const groups = computed(() =>
-  [...data.statsList.map((e) => ({ id: e.subject.id as number | null, name: e.subject.name })), { id: null, name: 'Без дисциплины' }]
+  [...data.statsList.map((e) => ({ id: e.subject.id as number | null, name: abbr(e.subject.name) })), { id: null, name: 'Без дисциплины' }]
     .map((g) => {
       const list = items.value.filter((e) => e.subjectId === g.id)
       const live = list.filter((e) => e.state === 'open')

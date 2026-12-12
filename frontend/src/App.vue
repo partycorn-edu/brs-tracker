@@ -15,6 +15,7 @@ import '@/stores/appPrefs'
 import { LATEST } from '@/changelog'
 import EventsSettings from '@/components/events/EventsSettings.vue'
 import NotifySheet from '@/components/NotifySheet.vue'
+import PulseSheet from '@/components/PulseSheet.vue'
 import SettingsSheet from '@/components/SettingsSheet.vue'
 import KmForm from '@/components/subjects/KmForm.vue'
 import SubjectForm from '@/components/subjects/SubjectForm.vue'
@@ -35,7 +36,7 @@ const ui = useUi()
 
 const sheets: Record<SheetName, any> = {
   subject: SubjectSheet, subjectForm: SubjectForm, kmForm: KmForm, taskForm: TaskForm,
-  picker: PickerSheet, settings: SettingsSheet, eventsSettings: EventsSettings, notify: NotifySheet,
+  picker: PickerSheet, settings: SettingsSheet, eventsSettings: EventsSettings, notify: NotifySheet, pulse: PulseSheet,
   whatsNew: WhatsNewSheet, password: PasswordSheet, users: UsersSheet, wrapped: WrappedSheet, awards: AwardsSheet,
 }
 const tabs: { id: Tab; label: string; icon: any }[] = [

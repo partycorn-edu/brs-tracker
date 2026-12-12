@@ -45,6 +45,10 @@ class Subject(Base):
     need_all: Mapped[bool] = mapped_column(default=False, server_default="0")
     color: Mapped[str] = mapped_column(String(7), default="", server_default="")
     muted: Mapped[bool] = mapped_column(default=False, server_default="0")  # не слать про неё уведомления
+    pulse_id: Mapped[str] = mapped_column(String(64), default="", server_default="")  # UUID дисциплины в Пульсе
+    pulse_pass: Mapped[float | None] = mapped_column(default=None)  # проходной балл (осталось от старых баз)
+    pulse_ctl: Mapped[float | None] = mapped_column(default=None)  # текущий контроль по Пульсу
+    pulse_url: Mapped[str] = mapped_column(Text, default="", server_default="")  # курс СДО этой дисциплины
 
 
 class Km(Base):
@@ -67,6 +71,11 @@ class Km(Base):
     prep: Mapped[str] = mapped_column(String(8), default="auto", server_default="normal")  # auto, normal, big, class
     lead: Mapped[int | None] = mapped_column(default=None)  # для big: за сколько дней начать
     retake: Mapped[bool] = mapped_column(default=False, server_default="0")  # можно переписать
+    pulse_id: Mapped[str] = mapped_column(String(64), default="", server_default="")  # работа СДО в Пульсе
+    pulse_url: Mapped[str] = mapped_column(Text, default="", server_default="")  # страница работы в СДО
+    grader: Mapped[str] = mapped_column(String(120), default="", server_default="")  # кто проверил в Пульсе
+    checked_at: Mapped[datetime | None] = mapped_column(default=None)  # когда поставили оценку
+    feedback: Mapped[str] = mapped_column(Text, default="", server_default="")  # комментарий проверяющего
 
 
 class Task(Base):
@@ -149,3 +158,23 @@ class NewsHidden(Base):
     __tablename__ = "news_hidden"
     user_id: Mapped[int] = mapped_column(ForeignKey("users.id", **CASCADE), primary_key=True)
     news_id: Mapped[int] = mapped_column(ForeignKey("news.id", **CASCADE), primary_key=True)
+
+
+class PulseAccount(Base):
+    """Подключение к Пульсу МИРЭА: сессия и правила автосинхронизации."""
+    __tablename__ = "pulse_accounts"
+    user_id: Mapped[int] = mapped_column(ForeignKey("users.id", **CASCADE), primary_key=True)
+    login: Mapped[str] = mapped_column(String(64), default="", server_default="")  # логин МИРЭА
+    session: Mapped[str] = mapped_column(Text, default="", server_default="")  # зашифрованные cookies
+    pending: Mapped[str] = mapped_column(Text, default="", server_default="")  # ждём код подтверждения (зашифровано)
+    student_id: Mapped[str] = mapped_column(String(64), default="", server_default="")
+    status: Mapped[str] = mapped_column(String(16), default="off", server_default="off")  # off, code, ok, error
+    message: Mapped[str] = mapped_column(String(500), default="", server_default="")  # что сказать пользователю
+    auto: Mapped[bool] = mapped_column(default=True, server_default="1")  # фоновая синхронизация
+    scores: Mapped[bool] = mapped_column(default=True, server_default="1")  # обновлять баллы дисциплин
+    push_changes: Mapped[bool] = mapped_column(default=True, server_default="1")  # слать push при изменении оценки
+    every_min: Mapped[int] = mapped_column(default=60, server_default="60")  # как часто синхронизировать
+    links: Mapped[str] = mapped_column(Text, default="", server_default="")  # JSON: что делать с дисциплиной Пульса
+    last_seen: Mapped[str] = mapped_column(Text, default="", server_default="")  # JSON: дисциплины последней синхронизации
+    last_sync: Mapped[datetime | None] = mapped_column(default=None)
+    created_at: Mapped[datetime] = mapped_column(server_default=func.now())

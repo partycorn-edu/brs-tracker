@@ -12,6 +12,7 @@ import TitleInput from '@/components/ui/TitleInput.vue'
 import ToggleRow from '@/components/ui/ToggleRow.vue'
 import { kmBody, useData } from '@/stores/data'
 import { useUi } from '@/stores/ui'
+import { shortName } from '@/lib/names'
 import type { Km, KmIn, KmStatus } from '@/types'
 
 const p = defineProps<{ subjectId: number; id?: number }>()
@@ -28,6 +29,10 @@ const createTask = reactive({ on: false })
 const statuses = [{ value: 'open', label: 'Не сдано' }, { value: 'wait', label: 'Проверка' }, { value: 'done', label: 'Сдано' }, { value: 'missed', label: 'Пропуск' }]
 
 const busy = ref(false)
+/** Когда Пульс поставил оценку: 12 декабря, 15:30 */
+const checked = computed(() => (old?.checked_at
+  ? new Date(old.checked_at).toLocaleString('ru', { day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit' })
+  : ''))
 const failing = computed(() => form.status === 'missed' || (form.status !== 'wait' && form.got !== null && form.got < form.min_points))
 // что станет с допуском после этой отметки
 const warn = computed(() => {
@@ -89,12 +94,26 @@ async function remove() {
       <ToggleRow v-model="form.counts" label="Учитывать в допуске 75%" />
       <ToggleRow v-if="!id" v-model="createTask.on" label="Создать задачу" hint="один день в «Заданиях»: мой дедлайн или срок сдачи" />
     </FormGroup>
+    <FormGroup v-if="old && (old.grader || old.feedback || old.pulse_url)" class="pulse" title="Проверка в Пульсе">
+      <div v-if="old.grader" class="row"><span class="lb">Проверил</span><span class="val">{{ shortName(old.grader) }}<small v-if="checked"> · {{ checked }}</small></span></div>
+      <template v-if="old.feedback">
+        <div class="row"><span class="lb">Комментарий</span></div>
+        <p class="fb">{{ old.feedback }}</p>
+      </template>
+      <a v-if="old.pulse_url" class="btn block sdo" :href="old.pulse_url" target="_blank" rel="noreferrer">Показать в СДО</a>
+    </FormGroup>
     <button v-if="id" class="btn danger block del" @click="remove">Удалить КМ</button>
   </BottomSheet>
 </template>
 
 <style scoped>
 .del { margin-top: 1.4rem; }
+/* значение проверяющего идёт под подписью на всю ширину: места слева хватает */
+.pulse .row { display: block; }
+.pulse .lb { display: block; color: var(--muted); font-size: .85rem; }
+.pulse .val { display: block; margin-left: 0; text-align: left; word-break: break-word; }
+.pulse .fb { padding: 0 .2rem .6rem; font-size: .9rem; color: var(--muted); white-space: pre-wrap; }
+.pulse .sdo { display: flex; align-items: center; justify-content: center; gap: .4rem; margin-top: .3rem; color: var(--primary); text-decoration: none; font-weight: 600; }
 .warn { margin: 1rem 0 0; padding: .75rem .9rem; border-radius: 1rem; font-size: .9rem; background: color-mix(in srgb, var(--warn) 16%, var(--surface)); }
 .warn.lost { background: color-mix(in srgb, var(--danger) 16%, var(--surface)); }
 </style>

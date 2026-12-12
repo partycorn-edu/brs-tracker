@@ -16,8 +16,11 @@ export interface Subject {
   need_all: boolean
   color: string
   muted: boolean
+  pulse_id: string // связана с Пульсом МИРЭА
+  pulse_ctl: number | null // текущий контроль по Пульсу, когда работ СДО нет
+  pulse_url: string // курс СДО этой дисциплины
 }
-export type SubjectIn = Omit<Subject, 'id'>
+export type SubjectIn = Omit<Subject, 'id' | 'pulse_id' | 'pulse_ctl' | 'pulse_url'>
 
 /** Контрольное мероприятие. window_* это срок сдачи, deadline это когда я хочу сдать. */
 export interface Km {
@@ -37,8 +40,13 @@ export interface Km {
   prep_eff: Exclude<Prep, 'auto'> // что получилось после автоопределения, считает сервер
   lead: number | null // для большого: за сколько дней начать, пусто значит как в настройках
   retake: boolean // завалено, но можно переписать
+  pulse_id: string // работа СДО в Пульсе
+  pulse_url: string // страница работы в СДО
+  grader: string // кто проверил в Пульсе
+  checked_at: string | null // когда поставили оценку
+  feedback: string // комментарий проверяющего
 }
-export type KmIn = Omit<Km, 'id' | 'prep_eff'>
+export type KmIn = Omit<Km, 'id' | 'prep_eff' | 'pulse_id' | 'pulse_url' | 'grader' | 'checked_at' | 'feedback'>
 
 export interface Task {
   id: number
@@ -58,6 +66,32 @@ export interface Task {
   updated_at: string
 }
 export type TaskIn = Omit<Task, 'id' | 'created_at' | 'updated_at' | 'prep_eff'>
+
+/** Дисциплина Пульса из последней синхронизации и что с ней делать. */
+export interface PulseDiscipline {
+  id: string
+  name: string
+  kms: number // сколько работ СДО нашёл Пульс
+  ctl: number // текущий контроль
+  url: string // курс СДО
+  link: string // auto, skip или id своей дисциплины
+}
+
+/** Подключение к Пульсу МИРЭА: вход, автосинхронизация и что уже связано. */
+export interface PulseState {
+  status: 'off' | 'code' | 'ok' | 'error'
+  need_code: boolean
+  login: string
+  message: string
+  auto: boolean
+  scores: boolean
+  push_changes: boolean
+  every_min: number
+  last_sync: string | null
+  subjects: number // сколько дисциплин связано
+  kms: number // сколько КМ связано
+  disciplines: PulseDiscipline[] // что видел Пульс в прошлый раз
+}
 
 export interface Party { awards: string[]; closed: number[] }
 export interface User { login: string; admin: boolean; owner: boolean; seen_version: string; party?: Party | null }

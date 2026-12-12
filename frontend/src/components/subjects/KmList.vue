@@ -3,11 +3,14 @@ import { CircleCheck, CircleX, Circle, Flag, GripVertical, CalendarRange, Plus, 
 import { ref } from 'vue'
 import { fmtRange, fmtShort } from '@/lib/dates'
 import { kmRetake } from '@/lib/calc'
+import { shortName } from '@/lib/names'
 import type { Km } from '@/types'
 
 defineProps<{ kms: Km[] }>()
 const emit = defineEmits<{ open: [id: number]; add: []; reorder: [ids: number[]] }>()
 const list = ref<HTMLElement | null>(null)
+/** Дата проверки из Пульса: 12 декабря */
+const fmtDay = (s: string) => new Date(s).toLocaleDateString('ru', { day: 'numeric', month: 'long' })
 
 // перетаскивание за ручку: строка едет за пальцем, порядок считается при отпускании
 function drag(e: PointerEvent, id: number) {
@@ -53,6 +56,7 @@ function drag(e: PointerEvent, id: number) {
           <span v-if="k.status === 'wait'" class="chip">ждёт оценки</span>
           <span v-if="kmRetake(k)" class="chip warn">можно переписать</span>
           <span v-if="!k.counts" class="chip">вне допуска</span>
+          <span v-if="k.grader" class="chip">проверил {{ shortName(k.grader) }}<template v-if="k.checked_at"> · {{ fmtDay(k.checked_at) }}</template></span>
         </div>
       </div>
       <div class="pts">

@@ -6,7 +6,7 @@ from zoneinfo import ZoneInfo
 
 from sqlalchemy import delete, select
 
-from . import push
+from . import pulse_sync, push
 from .db import SessionLocal
 from .models import Km, NotifLog, NotifPrefs, PushSub, Subject, Task
 from .reminders import build_ask, build_digest, build_evening, collect
@@ -96,4 +96,9 @@ async def run() -> None:
             await asyncio.to_thread(tick)
         except Exception:
             log.exception("ошибка планировщика")
+        try:
+            # баллы из Пульса: своим ходом, чтобы не зависеть от уведомлений
+            await asyncio.to_thread(pulse_sync.tick)
+        except Exception:
+            log.exception("ошибка синхронизации с Пульсом")
         await asyncio.sleep(60)

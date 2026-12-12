@@ -2,7 +2,7 @@ import { defineStore } from 'pinia'
 import { ref } from 'vue'
 
 export type Tab = 'subjects' | 'tasks' | 'events'
-export type SheetName = 'subject' | 'subjectForm' | 'kmForm' | 'taskForm' | 'picker' | 'settings' | 'eventsSettings' | 'notify' | 'whatsNew' | 'password' | 'users' | 'wrapped' | 'awards'
+export type SheetName = 'subject' | 'subjectForm' | 'kmForm' | 'taskForm' | 'picker' | 'settings' | 'eventsSettings' | 'notify' | 'pulse' | 'whatsNew' | 'password' | 'users' | 'wrapped' | 'awards'
 export interface Sheet { id: number; name: SheetName; props: Record<string, any>; leaving?: boolean }
 
 /** Состояние интерфейса: вкладка, стопка шторок, уведомление. */
